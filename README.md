@@ -17,6 +17,7 @@ Orchestra is an AI-assisted project planning and workflow platform built as a fu
 - **GitHub integration** — Connect a GitHub account, link repositories, and see branches, commits, and pull requests on the tasks they belong to.
 - **Reports** — Sprint and project burndown, velocity, and status reports written by the Reporting Agent.
 - **Members** — Each person's tasks, workload across projects, and pace, with who is free, overloaded, or needs support.
+- **Plans and billing** — A 30-day free trial of Pro (one per email), Starter, Pro, Business and Enterprise plans with project, member and AI-run limits, a public pricing page, and a Billing page with usage and invoices.
 - **Agents page** — Every agent and automation with its models, triggers and activity, and the settings that control them, for one project or all at once.
 - **Audit trail** — Record agent actions and approval decisions for review.
 
@@ -202,6 +203,24 @@ Put its Client ID and a generated client secret in `GITHUB_CLIENT_ID` and `GITHU
 
 **Keeping in sync.** Orchestra syncs when the Development tab is opened (if the data is over a minute old), on **Sync now**, and every `GITHUB_SYNC_MINUTES` in the background. For instant updates, expose the server publicly (for example with ngrok) and set `GITHUB_WEBHOOK_URL`. Repositories linked afterwards get a webhook for push and pull request events, and its deliveries are verified with an HMAC signature.
 
+## Plans and billing
+
+Plans, prices and limits are defined in one file, `server/src/config/plans.js`; the pricing page, the Billing page and every limit check read from it. Prices are in US dollars, and a yearly plan costs ten months.
+
+| Plan | Price | Projects | Team members | AI runs a month | Adds |
+|---|---|---|---|---|---|
+| Free trial | $0 for 30 days, once per email | 3 | 10 | 100 | Everything in Pro |
+| Starter | $12 a month, $120 a year | 3 | 5 | 200 | AI planning, Orchestrator chat, scheduling, every project view, burndown and velocity |
+| Pro | $39 a month, $390 a year | 15 | 25 | 1,500 | Critic Agent, AI status reports, GitHub integration, client request portal |
+| Business | $99 a month, $990 a year | Unlimited | 100 | 5,000 | Priority support |
+| Enterprise | Custom (contact sales) | Unlimited | Unlimited | Custom | Custom limits, your own LLM, onboarding and uptime agreement |
+
+- **Free trial.** It starts when the account is created. Each email gets one trial: the claim is stored apart from the account (`TrialClaim`), so deleting an account and signing up again does not start another, and Gmail addresses are compared without dots or `+tags`.
+- **When a trial or plan ends**, projects stay and can still be opened and updated. AI agents, new projects and invitations pause until a plan is chosen, and the client request portal goes offline.
+- **Limits** are checked on the server (`server/src/billing/`): creating a project, inviting a member, every AI run (planning, chat, status reports, client portal replies, including planning that starts on its own after a BRD upload or a client request), and the Pro features. A refused request returns `402` with `code: "plan_required"`, and the app shows the reason with a link to the Billing page.
+- **An AI run** is one piece of AI work that used the LLM. Runs are counted per month from the day the plan started, also on yearly plans.
+- **Demo payments.** No payment gateway is connected: choosing a plan activates it immediately and records an invoice marked as not charged. Paid plans renew on their own until cancelled; a cancelled plan stays active until the end of its period. A gateway (Stripe, Razorpay) can replace `checkout()` in `server/src/billing/service.js`.
+
 ## Agents page
 
 **Agents** in the sidebar lists the four AI agents (Orchestrator, Planning, Critic, Reporting) and the two automations that act on projects without an LLM (the scheduling engine and GitHub sync).
@@ -287,6 +306,7 @@ npm test         # Run the engine, plan review, metrics, members and GitHub help
 - `/api/projects/:id/development` — Linked repositories, synced branches, commits and pull requests, sync and settings.
 - `/api/projects/:id/reports` — Progress, burndown and velocity (`GET`), and status reports from the Reporting Agent (`POST /reports/status`).
 - `/api/projects/:id/members` — Each member's tasks, workload, and delivery, plus tasks by role and tasks without an owner.
+- `/api/billing` — The plans (`GET /billing/plans`, public), the account's plan, usage and invoices (`GET`), and demo checkout, cancel and resume (`POST /billing/checkout`, `/cancel`, `/resume`).
 - `/api/agents` — Every agent's configuration and 30-day activity (`GET`), and agent settings for one or more projects (`PUT /agents/settings`).
 - `/api/github` — GitHub connection (OAuth or token), repository list, and the webhook receiver.
 - `/api/health` — Basic server health check.

@@ -1,5 +1,6 @@
 import { FormRequest } from '../../models/FormRequest.js'
 import { Project } from '../../models/Project.js'
+import { projectAllows } from '../../billing/service.js'
 import { getAgent } from '../agents/registry.js'
 import { audit } from '../audit.js'
 import { llmConfigured } from '../llm.js'
@@ -48,6 +49,11 @@ function processRequest(projectId, requestId) {
       if (request.type === 'question') {
         if (!llmConfigured) {
           await runCtx.finish('succeeded', `Request #${request.number} stored; no AI is configured to draft a reply.`)
+          return
+        }
+        const plan = await projectAllows(projectId, 'ai')
+        if (!plan.ok) {
+          await runCtx.finish('succeeded', `Request #${request.number} stored; no AI reply was drafted. ${plan.message}`)
           return
         }
         await runCtx.step(`Drafting a reply to request #${request.number}`)

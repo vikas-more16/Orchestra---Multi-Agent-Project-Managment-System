@@ -7,6 +7,7 @@ import { Sprint } from '../models/Sprint.js'
 import { StatusReport } from '../models/StatusReport.js'
 import { WorkItem } from '../models/WorkItem.js'
 import { HttpError } from '../utils/HttpError.js'
+import { assertAllowed } from '../billing/service.js'
 
 const TASK_FIELDS = 'key title status estimateHours sprint dueDate plannedStart plannedEnd createdAt updatedAt completedAt assignment.state requiredRole blockedBy'
 
@@ -35,6 +36,8 @@ export async function getReports(req, res) {
 }
 
 export async function createStatusReport(req, res) {
+  await assertAllowed(req.user, 'statusReports')
+  await assertAllowed(req.user, 'ai')
   if (!(await WorkItem.exists({ project: req.project._id, type: 'task' }))) {
     throw new HttpError(422, 'There is nothing to report yet. Run the Planning Agent first.')
   }

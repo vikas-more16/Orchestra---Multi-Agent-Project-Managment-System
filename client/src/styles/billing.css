@@ -1,0 +1,128 @@
+/* Pricing page (pl-, also the plan cards used on the Billing page) and Billing page (bl-).
+   Status tones match the rest of the app and always come with an icon and a label. */
+
+/* Plan cards */
+.pl-interval { display: inline-flex; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px; gap: 2px; }
+.pl-interval button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 7px 16px; border-radius: 999px; font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.pl-interval button.active { background: var(--navy); color: #fff; font-weight: 700; }
+.pl-save { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e6f4e8; color: #1d6b2a; }
+.pl-interval button.active .pl-save { background: rgba(255,255,255,.18); color: #fff; }
+
+.pl-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.pl-card { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 24px 22px; background: var(--paper-2); border: 1px solid var(--line); color: var(--ink); }
+.pl-card.popular { border: 2px solid var(--gold-dark); padding: 23px 21px; }
+.pl-badge { position: absolute; top: -12px; left: 20px; padding: 3px 10px; background: var(--gold); color: var(--navy); font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.pl-card h3 { margin: 0; font-size: 20px; color: var(--navy); }
+.pl-tagline { margin: 0; min-height: 4.5em; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.pl-price { display: flex; flex-direction: column; gap: 2px; }
+.pl-price strong { font-family: var(--serif); font-size: 36px; font-weight: 400; line-height: 1.1; color: var(--navy); font-variant-numeric: tabular-nums; }
+.pl-price span { font-size: 12px; color: var(--muted); }
+.pl-button { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border: 1px solid var(--navy); background: transparent; color: var(--navy); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.pl-button:hover:not(:disabled) { background: #efede6; }
+.pl-button.primary { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+.pl-button.primary:hover:not(:disabled) { background: var(--gold-hover); }
+.pl-button:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
+.pl-limits { list-style: none; margin: 0; padding: 12px 0; border-top: 1px solid #e6e4dd; border-bottom: 1px solid #e6e4dd; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.pl-includes { margin: 0; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.pl-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.pl-features li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; align-items: start; }
+.pl-features svg { margin-top: 3px; color: #2f7a5f; }
+.pl-features .pl-more { display: block; color: var(--muted); }
+
+/* Comparison table */
+.pl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pl-table-wrap { overflow-x: auto; background: var(--paper-2); border: 1px solid var(--line); }
+.pl-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
+.pl-table th, .pl-table td { padding: 10px 14px; border-bottom: 1px solid #e6e4dd; text-align: center; font-variant-numeric: tabular-nums; }
+.pl-table th[scope="row"] { text-align: left; font-weight: 400; color: var(--ink-2); min-width: 240px; }
+.pl-table thead th { font-size: 14px; color: var(--navy); }
+.pl-table thead th:first-child { text-align: left; }
+.pl-table .popular { background: #fbf6ea; }
+.pl-yes { color: #2f7a5f; display: inline-flex; }
+.pl-no { color: #a4aaa6; }
+
+/* Pricing page */
+.pricing-page { background: var(--paper); min-height: 100svh; display: flex; flex-direction: column; }
+.pl-main { flex: 1; padding: 56px 0 72px; }
+.pricing-page .eyebrow { color: var(--gold-dark); }
+.pl-title { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 5vw, 48px); margin: 6px 0 12px; color: var(--navy); letter-spacing: -.5px; }
+.pl-lead { max-width: 640px; margin: 0 0 28px; font-size: 16px; line-height: 1.6; color: var(--muted); }
+.pl-loading { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.pl-trial { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 28px; padding: 20px 24px; background: var(--navy); color: #e8e6df; }
+.pl-trial h2 { margin: 0 0 6px; font-size: 18px; color: #fff; }
+.pl-trial p { margin: 0; font-size: 14px; line-height: 1.6; color: #c5ccca; max-width: 760px; }
+.pl-trial .pl-button { flex: none; }
+.pl-toolbar { display: flex; justify-content: center; margin-bottom: 28px; }
+.pl-demo { margin: 16px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.pl-h2 { margin: 56px 0 16px; font-size: 22px; color: var(--navy); }
+.pl-faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; margin: 0; }
+.pl-faq dt { font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+.pl-faq dd { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.pl-faq a { color: var(--gold-dark); font-weight: 700; }
+
+/* Billing page */
+.billing-page { max-width: 1240px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.billing-page .app-lead { margin-bottom: 0; }
+.bl-demo, .bl-done { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; font-size: 13px; border: 1px solid; }
+.bl-demo { background: #eef0f2; border-color: #d5dadf; color: #3f4a5a; }
+.bl-done { background: #e6f4e8; border-color: #b7dcbd; color: #1d6b2a; font-weight: 700; }
+.bl-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
+.bl-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 20px 22px; background: var(--paper-2); border: 1px solid var(--line); }
+.bl-card h2 { margin: 0; font-size: 16px; color: var(--navy); }
+.bl-current { align-items: flex-start; }
+.bl-current-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; width: 100%; }
+.bl-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #8b9491; }
+.bl-current h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin-top: 2px; }
+.bl-current h2 small { font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.bl-detail { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.bl-badge { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 3px 10px; border: 1px solid; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.bl-good { background: #e6f4e8; border-color: #b7dcbd; color: #1d6b2a; }
+.bl-info { background: #eaf2fb; border-color: #c4d9f0; color: #1f4f80; }
+.bl-warning { background: #fdf3dc; border-color: #f0d18d; color: #7a5410; }
+.bl-critical { background: #fbe9e8; border-color: #eeb8b5; color: #9b2627; }
+
+.bl-meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.bl-meter { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bl-meter-head { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); }
+.bl-meter-head strong { font-size: 18px; color: var(--navy); font-variant-numeric: tabular-nums; }
+.bl-meter-head small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.bl-bar { display: block; height: 8px; border-radius: 4px; background: #e3eefb; overflow: hidden; }
+.bl-fill { display: block; height: 100%; border-radius: 4px; }
+.bl-fill-ok { background: #257de0; }
+.bl-fill-warning { background: #d9a227; }
+.bl-fill-critical { background: #dc3c3d; }
+.bl-meter-note { font-size: 12px; line-height: 1.45; color: var(--muted); }
+.bl-text-warning { color: #7a5410; }
+.bl-text-critical { color: #9b2627; }
+
+.bl-plans { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+.bl-plans-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.bl-plans-head h2 { margin: 0; font-size: 18px; color: var(--navy); }
+.bl-plans .pl-cards { margin-top: 6px; }
+.bl-note { margin: 0; font-size: 12px; color: var(--muted); }
+.bl-note a { color: var(--gold-dark); font-weight: 700; }
+
+.bl-table-wrap { overflow-x: auto; }
+.bl-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
+.bl-table th, .bl-table td { padding: 9px 10px; border-bottom: 1px solid #e6e4dd; text-align: left; white-space: nowrap; }
+.bl-table thead th { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #8b9491; }
+.bl-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.bl-table .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+
+.bl-summary { margin: 0; }
+.bl-summary div { display: grid; grid-template-columns: 90px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid #e6e4dd; font-size: 14px; }
+.bl-summary dt { color: var(--muted); }
+.bl-summary dd { margin: 0; color: var(--ink); }
+.bl-modal-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+.bl-blocker { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; padding: 10px 12px; background: #fbe9e8; border: 1px solid #eeb8b5; color: #9b2627; font-size: 13px; line-height: 1.5; }
+.bl-blocker svg { flex: none; margin-top: 2px; }
+
+@media (max-width: 1100px) {
+  .pl-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bl-top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .pl-cards, .pl-faq, .bl-meters { grid-template-columns: minmax(0, 1fr); }
+  .pl-trial { flex-direction: column; align-items: flex-start; }
+  .plan-banner { margin-top: 0; }
+}

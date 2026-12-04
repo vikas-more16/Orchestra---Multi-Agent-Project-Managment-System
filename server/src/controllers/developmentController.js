@@ -10,6 +10,7 @@ import { WorkItem } from '../models/WorkItem.js'
 import { HttpError } from '../utils/HttpError.js'
 import { webhookSecret } from '../utils/secrets.js'
 import { publicConnection } from './githubController.js'
+import { assertAllowed } from '../billing/service.js'
 
 const MAX_REPOS = 10
 
@@ -50,6 +51,7 @@ export async function getDevelopment(req, res) {
 }
 
 export async function linkRepo(req, res) {
+  await assertAllowed(req.user, 'github')
   const project = req.project
   const fullName = String(req.body.fullName ?? '').trim()
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(fullName)) throw new HttpError(422, 'Choose a repository')

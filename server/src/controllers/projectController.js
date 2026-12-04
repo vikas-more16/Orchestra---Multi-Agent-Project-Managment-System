@@ -3,6 +3,7 @@ import { PROJECT_MODELS, PROJECT_MODEL_IDS, PROJECT_TABS } from '../config/const
 import { Project } from '../models/Project.js'
 import { TeamMember } from '../models/TeamMember.js'
 import { HttpError } from '../utils/HttpError.js'
+import { assertAllowed } from '../billing/service.js'
 import { checkBrd, deleteBrd, openBrd, saveBrd } from '../utils/brdStorage.js'
 import { llmConfigured } from '../ai/llm.js'
 import { requestPlanning } from '../ai/orchestrator/index.js'
@@ -48,6 +49,7 @@ export async function listProjects(req, res) {
 }
 
 export async function createProject(req, res) {
+  await assertAllowed(req.user, 'project')
   const name = String(req.body.name ?? '').trim()
   const key = String(req.body.key ?? '').trim().toUpperCase()
   const description = String(req.body.description ?? '').trim()

@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import { MEMBER_ROLES } from '../../config/constants.js'
 import { Project } from '../../models/Project.js'
 import { WorkItem } from '../../models/WorkItem.js'
+import { projectAllows } from '../../billing/service.js'
 import { getAgent } from '../agents/registry.js'
 import { audit } from '../audit.js'
 import { loadBrdText } from '../brdText.js'
@@ -284,8 +285,10 @@ export async function planProject(projectId, runCtx) {
     draft.epics.push({ ...epic, stories: sanitizeDecomposition(decomposition, knownIds) })
   }
 
-  // The manager can switch the Critic Agent off on the Agents page; plans then go on as drafted.
-  const { proposal, review } = draft.epics.length && settingFor(context.memory, 'plan_review')
+  // The manager can switch the Critic Agent off on the Agents page, and it comes with the Pro plan.
+  // Without it, plans go on as drafted.
+  const critic = draft.epics.length && settingFor(context.memory, 'plan_review') && (await projectAllows(projectId, 'criticAgent')).ok
+  const { proposal, review } = critic
     ? await reviewProposal(runCtx, { proposal: draft, requirements: todo, context, knownIds })
     : { proposal: draft, review: null }
   if (review) {

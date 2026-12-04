@@ -1,6 +1,7 @@
 import { PendingAction } from '../../models/PendingAction.js'
 import { WorkItem } from '../../models/WorkItem.js'
 import { HttpError } from '../../utils/HttpError.js'
+import { projectAllows } from '../../billing/service.js'
 import { getAgent } from '../agents/registry.js'
 import { audit } from '../audit.js'
 import { llmConfigured } from '../llm.js'
@@ -49,6 +50,9 @@ function runJob(projectId, { agent, action, trigger, dedupeKey }, work) {
 }
 
 async function planAndReconcile(projectId, runCtx) {
+  // Planning can start without the manager (a BRD upload, a client request), so the plan is checked here too.
+  const plan = await projectAllows(projectId, 'ai')
+  if (!plan.ok) return { status: 'awaiting_input', summary: `Planning paused: ${plan.message}` }
   const planned = await planProject(projectId, runCtx)
   if (planned.status !== 'succeeded' || planned.changed === false) return planned
   await runCtx.step('Scheduling sprints, deadlines and assignments')

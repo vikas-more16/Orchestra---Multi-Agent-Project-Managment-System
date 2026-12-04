@@ -69,7 +69,7 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout eyebrow="GET STARTED" title="Create your manager account" subtitle="Set up a workspace and let your agents handle the busywork.">
+    <AuthLayout eyebrow="GET STARTED" title="Create your manager account" subtitle="Start your 30-day free trial of Pro. No card needed.">
       {error && <div className="form-alert" role="alert">{error}</div>}
       <GoogleButton onClick={handleGoogle} disabled={!!busy}>
         {busy === 'google' ? 'Waiting for Google…' : 'Sign up with Google'}

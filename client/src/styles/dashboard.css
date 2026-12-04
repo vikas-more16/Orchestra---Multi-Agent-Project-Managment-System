@@ -89,3 +89,12 @@ textarea.text-input { height: auto; padding: 10px 12px; resize: vertical; }
   .app-main { padding: 28px 16px 48px; }
   .page-title { font-size: 28px; }
 }
+
+/* Plan banner at the top of every app page (trial days left, ended plan, or a refused action). */
+.plan-banner { display: flex; align-items: center; gap: 10px; margin: -16px 0 24px; padding: 10px 14px; border: 1px solid; font-size: 13px; line-height: 1.5; }
+.plan-banner svg { flex: none; }
+.plan-banner span { flex: 1; min-width: 0; }
+.plan-banner a { flex: none; font-weight: 700; color: inherit; }
+.plan-banner button { flex: none; display: grid; place-items: center; padding: 4px; border: 0; background: none; color: inherit; cursor: pointer; }
+.plan-banner-info { background: #eaf2fb; border-color: #c4d9f0; color: #1f4f80; }
+.plan-banner-warning { background: #fdf3dc; border-color: #f0d18d; color: #6b4a0e; }
