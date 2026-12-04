@@ -12,6 +12,9 @@ import { PendingAction } from '../models/PendingAction.js'
 import { ProjectMemory } from '../models/ProjectMemory.js'
 import { Sprint } from '../models/Sprint.js'
 import { WorkItem } from '../models/WorkItem.js'
+import { DevActivity } from '../models/DevActivity.js'
+import { github } from '../github/client.js'
+import { tokenFor } from '../github/sync.js'
 
 /** A new or replaced BRD is a project event: the Orchestrator reads it and plans (in the background). */
 function onBrdUploaded(projectId) {
@@ -123,8 +126,21 @@ export async function downloadBrd(req, res) {
   stream.pipe(res)
 }
 
+/** Removes the webhooks Orchestra created on GitHub. Best effort: the project is deleted either way. */
+async function removeWebhooks(project) {
+  const hooked = project.github?.repos.filter((r) => r.webhookId) ?? []
+  if (!hooked.length) return
+  try {
+    const token = await tokenFor(project.owner)
+    await Promise.all(hooked.map((r) => github.deleteWebhook(token, r.fullName, r.webhookId).catch(() => {})))
+  } catch {
+    // GitHub is disconnected; deliveries for a deleted project are ignored.
+  }
+}
+
 export async function deleteProject(req, res) {
   const project = await findProject(req)
+  await removeWebhooks(project)
   await project.deleteOne()
   await TeamMember.updateMany({ owner: req.user._id }, { $pull: { projects: project._id } })
   await deleteBrd(project.brd?.fileId)
@@ -132,6 +148,7 @@ export async function deleteProject(req, res) {
     WorkItem.deleteMany({ project: project._id }), Sprint.deleteMany({ project: project._id }),
     ProjectMemory.deleteOne({ project: project._id }), AgentRun.deleteMany({ project: project._id }),
     AuditLog.deleteMany({ project: project._id }), PendingAction.deleteMany({ project: project._id }),
+    DevActivity.deleteMany({ project: project._id }),
   ])
   res.json({ message: 'Project deleted' })
 }

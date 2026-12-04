@@ -20,9 +20,30 @@ const projectSchema = new mongoose.Schema(
       size: Number,
       uploadedAt: Date,
     },
+    // GitHub repositories linked on the Development tab.
+    github: {
+      repos: {
+        type: [{
+          repoId: { type: Number, required: true },
+          fullName: { type: String, required: true },
+          defaultBranch: { type: String, default: 'main' },
+          private: Boolean,
+          htmlUrl: String,
+          linkedAt: { type: Date, default: Date.now },
+          lastSyncedAt: Date,
+          syncError: String,
+          webhookId: Number,
+        }],
+        default: [],
+      },
+      // Move tasks forward from git activity: branch or commit → In Progress, pull request → In Review.
+      autoTransition: { type: Boolean, default: true },
+    },
   },
   { timestamps: true },
 )
+
+projectSchema.index({ 'github.repos.repoId': 1 })
 
 projectSchema.index({ owner: 1, key: 1 }, { unique: true })
 

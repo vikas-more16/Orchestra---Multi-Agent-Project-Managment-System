@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { initials } from '../lib/format'
 import { STATUSES, STATUS_LABEL, fmtDate, fmtHours } from '../lib/workItems'
+import { TaskDevelopment } from './TaskDevelopment'
 
 function KeyLink({ item, onOpen }) {
   return (
@@ -62,6 +63,16 @@ export function TaskDrawer({ projectId, itemKey, onClose, onOpen, onChanged, sta
       setError(err.message)
     }
     setBusy(false)
+  }
+
+  /** Re-reads this item after a change made elsewhere in the drawer (e.g. a branch was created). */
+  async function refresh() {
+    try {
+      setData(await api(`/projects/${projectId}/work-items/${encodeURIComponent(itemKey)}`))
+    } catch (err) {
+      setError(err.message)
+    }
+    onChanged?.()
   }
 
   function requestStatus(status) {
@@ -181,6 +192,10 @@ export function TaskDrawer({ projectId, itemKey, onClose, onOpen, onChanged, sta
                 ))}
               </ul>
             </section>
+          )}
+
+          {data.development && (
+            <TaskDevelopment key={item.key} projectId={projectId} item={item} development={data.development} onOpen={onOpen} onCreated={refresh} />
           )}
 
           {(data.dependencies.length > 0 || data.dependents.length > 0) && (

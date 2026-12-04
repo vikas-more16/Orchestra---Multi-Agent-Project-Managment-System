@@ -95,7 +95,7 @@ export async function memberChanged(member, previousProjectIds = []) {
  * Manager moved a task (or subtask) to a new status. Validated and applied synchronously so the board
  * gets an immediate answer, then the project is reconciled (unblocking and assigning the next work).
  */
-export function updateStatus(projectId, key, { status, acceptanceVerified }) {
+export function updateStatus(projectId, key, { status, acceptanceVerified, agent = 'manager', reason }) {
   return enqueue(projectId, null, async () => {
     const item = await WorkItem.findOne({ project: projectId, key })
     if (!item) throw new HttpError(404, 'Work item not found')
@@ -131,9 +131,9 @@ export function updateStatus(projectId, key, { status, acceptanceVerified }) {
     }
     await item.save()
     await audit(projectId, {
-      agent: 'manager', action: 'update_status', entityType: 'WorkItem', entityId: item._id, entityKey: item.key,
+      agent, action: 'update_status', entityType: 'WorkItem', entityId: item._id, entityKey: item.key,
       decision: `${item.key} moved from ${previous} to ${status}`,
-      reason: status === 'done' && item.type === 'task' ? 'Acceptance criteria verified by the manager.' : 'Updated on the board.',
+      reason: reason ?? (status === 'done' && item.type === 'task' ? 'Acceptance criteria verified by the manager.' : 'Updated on the board.'),
       previousState: { status: previous }, newState: { status },
     })
 

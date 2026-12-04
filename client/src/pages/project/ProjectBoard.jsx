@@ -1,11 +1,23 @@
-import { AlertTriangle, Lock, Search } from 'lucide-react'
+import { AlertTriangle, GitBranch, GitCommitHorizontal, GitMerge, GitPullRequest, Lock, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { TaskDrawer } from '../../components/TaskDrawer'
 import { useWorkItems } from '../../hooks/useWorkItems'
 import { api } from '../../lib/api'
+import { devSummaryText } from '../../lib/development'
 import { initials } from '../../lib/format'
 import { STATUSES, fmtDate, indexWorkItems, isBlocked, isVacant } from '../../lib/workItems'
+
+/** Small git indicator on a card: the pull request state if there is one, else branch or commit. */
+function DevBadge({ dev }) {
+  if (!dev) return null
+  const [Icon, cls, n] = dev.openPulls ? [GitPullRequest, 'pr-open', dev.openPulls]
+    : dev.mergedPulls ? [GitMerge, 'pr-merged', dev.mergedPulls]
+      : dev.pulls ? [GitPullRequest, 'pr-closed', dev.pulls]
+        : dev.branches ? [GitBranch, 'dev-icon-branch', dev.branches]
+          : [GitCommitHorizontal, 'dev-icon-commit', dev.commits]
+  return <span className={`dev-badge ${cls}`} title={devSummaryText(dev)}><Icon size={13} />{n > 1 && n}</span>
+}
 
 function TaskCard({ task, epic, member, onOpen, onDragStart }) {
   const blocked = isBlocked(task)
@@ -19,6 +31,7 @@ function TaskCard({ task, epic, member, onOpen, onDragStart }) {
         <span className={`priority-dot priority-${task.priority}`} title={`${task.priority} priority`} />
         <span className="key-text">{task.key}</span>
         {blocked && <Lock size={13} className="lock" aria-label="Blocked" />}
+        <DevBadge dev={task.dev} />
         <span className="due">{fmtDate(task.dueDate)}</span>
         {member
           ? <span className="avatar avatar-active" title={member.name}>{initials(member.name)}</span>

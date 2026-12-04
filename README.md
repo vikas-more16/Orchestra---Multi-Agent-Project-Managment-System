@@ -12,7 +12,8 @@ Orchestra is an AI-assisted project planning and workflow platform built as a fu
 - **Team management** — Invite members, assign roles and skills, and track team capacity.
 - **Automatic assignment** — Match tasks to exact roles or compatible roles and mark unavailable work for manual assignment.
 - **Scheduling** — Calculate task dates, sprint allocations, dependencies, blocked work, and deadline risks.
-- **Project views** — Summary, backlog, board, team, and AI orchestrator interfaces.
+- **Project views** — Summary, backlog, board, development, team, and AI orchestrator interfaces.
+- **GitHub integration** — Connect a GitHub account, link repositories, and see branches, commits, and pull requests on the tasks they belong to.
 - **Audit trail** — Record agent actions and approval decisions for review.
 
 ## Tech Stack
@@ -98,6 +99,10 @@ Update `.env` with your configuration:
 | `LLM_MODEL_PLANNER` | Model used for planning | No |
 | `LLM_MODEL_FAST` | Model used for faster agent operations | No |
 | `LLM_TPM_LIMIT` | Optional token pacing limit | No |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth App for "Connect with GitHub" | No (personal access tokens work without it) |
+| `GITHUB_CALLBACK_URL` | OAuth callback, defaults to `CLIENT_URL` + `/api/github/callback` | No |
+| `GITHUB_WEBHOOK_URL` | Public URL of `/api/github/webhook` for live updates | No (repositories are polled without it) |
+| `GITHUB_SYNC_MINUTES` | Minutes between background syncs, `0` to disable | No |
 
 ### Client
 
@@ -108,14 +113,24 @@ cd client
 cp .env.example .env
 ```
 
-Add the Firebase web configuration:
+Add the Firebase web configuration and, if needed, where the backend API lives:
 
 ```dotenv
 VITE_FIREBASE_API_KEY=
 VITE_FIREBASE_AUTH_DOMAIN=
 VITE_FIREBASE_PROJECT_ID=
 VITE_FIREBASE_APP_ID=
+
+VITE_API_URL=
+API_PROXY_TARGET=http://localhost:5000
 ```
+
+| Variable | Description |
+|---|---|
+| `VITE_API_URL` | Base URL of the API server, without `/api`, e.g. `https://api.example.com`. Leave empty to call `/api` on the app's own origin. |
+| `API_PROXY_TARGET` | Development only: where the Vite dev server forwards `/api` requests. Defaults to `http://localhost:5000`. |
+
+All API calls go through `client/src/lib/api.js`, which builds every URL from `VITE_API_URL`. Vite only exposes variables that start with `VITE_` to browser code. `API_PROXY_TARGET` is read by `vite.config.js` only, so it never ends up in the bundle.
 
 ## Installation and Running
 
@@ -147,6 +162,40 @@ npm run dev
 
 The application runs at `http://localhost:5173` by default.
 
+## GitHub Integration (Development tab)
+
+The Development tab links code to tasks. Any branch, commit, or pull request that mentions a task key such as `MBP-12` appears on that task:
+
+```bash
+git checkout -b MBP-12-login-form           # branch name
+git commit -m "MBP-12 Add form validation"   # commit message
+# pull request title: "MBP-12 Login form", or open it from a task branch
+```
+
+Keys are not case sensitive. Commits made on a task branch stay linked to the task after the merge, even without the key in their message.
+
+**Connecting.** Open a project's Development tab and either:
+
+- click **Connect with GitHub** (needs an OAuth App, see below), or
+- paste a personal access token: a [classic token](https://github.com/settings/tokens/new?scopes=repo,read:user&description=Orchestra) with the `repo` scope, or a fine-grained token with read access to contents, metadata, and pull requests (write access to contents lets Orchestra create branches).
+
+Tokens are stored encrypted (AES-256-GCM, key derived from `JWT_SECRET`) and never sent to the browser. Then link one or more repositories to the project.
+
+**OAuth App setup (optional).** At [GitHub → Settings → Developer settings → OAuth Apps](https://github.com/settings/developers), create an app with:
+
+- Homepage URL: `http://localhost:5173`
+- Authorization callback URL: `http://localhost:5173/api/github/callback`
+
+Put its Client ID and a generated client secret in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, then restart the server.
+
+**What it does.**
+
+- Imports every branch, the last 90 days of commits on the default branch, commits on task branches (with how far each is ahead of and behind the default branch), and recent pull requests.
+- Shows activity by task, plus pull request, branch, and commit lists. The board shows a git indicator on each card, and the task drawer has a Development section with a **Create branch** button.
+- Optionally moves tasks along the board: a new branch, commit, or draft pull request moves a To Do task to In Progress, and an opened pull request moves it to In Review. Done is never automatic: after a merge the task shows "Ready to verify", and the manager confirms the acceptance criteria. Every move is recorded in the task history with the `github` agent.
+
+**Keeping in sync.** Orchestra syncs when the Development tab is opened (if the data is over a minute old), on **Sync now**, and every `GITHUB_SYNC_MINUTES` in the background. For instant updates, expose the server publicly (for example with ngrok) and set `GITHUB_WEBHOOK_URL`. Repositories linked afterwards get a webhook for push and pull request events, and its deliveries are verified with an HMAC signature.
+
 ## Available Scripts
 
 ### Client
@@ -163,7 +212,7 @@ npm run preview  # Preview the production build
 ```bash
 npm run dev      # Start the API with Node watch mode
 npm start        # Start the API
-npm test         # Run the scheduler and dependency engine tests
+npm test         # Run the scheduler, dependency engine and GitHub helper tests
 ```
 
 ## Core API Areas
@@ -173,6 +222,8 @@ npm test         # Run the scheduler and dependency engine tests
 - `/api/team` — Team membership and role management.
 - `/api/invites` — Team invitation lookup and acceptance.
 - `/api/projects/:id/ai` — Planning, orchestration, approvals, audit, and work-item operations.
+- `/api/projects/:id/development` — Linked repositories, synced branches, commits and pull requests, sync and settings.
+- `/api/github` — GitHub connection (OAuth or token), repository list, and the webhook receiver.
 - `/api/health` — Basic server health check.
 
 ## Testing
@@ -184,11 +235,12 @@ cd server
 npm test
 ```
 
-The tests cover dependency blocking, status rollups, scheduling, team assignment, sprint capacity, and deadline risk.
+The tests cover dependency blocking, status rollups, scheduling, team assignment, sprint capacity, deadline risk, task-key matching in git, branch naming, token encryption, and webhook signatures.
 
 ## Development Notes
 
-- In development, Vite proxies `/api` requests to the Express server on port `5000`.
+- In development, Vite proxies `/api` requests to the Express server (`API_PROXY_TARGET`, port `5000` by default).
+- To serve the API from a separate address, set `VITE_API_URL` in the client, set `CLIENT_URL` on the server to the app's URL (CORS), and set `GITHUB_CALLBACK_URL` to `<api url>/api/github/callback`.
 - Authentication uses an HTTP-only session cookie.
 - The server requires `MONGO_URI`, `JWT_SECRET`, and `FIREBASE_PROJECT_ID` at startup.
 - Email delivery is optional; without SMTP settings, invitation links are logged in the server console.
