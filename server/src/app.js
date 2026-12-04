@@ -22,6 +22,8 @@ app.post('/api/github/webhook', express.raw({ type: 'application/json', limit: '
 app.use(express.json({ limit: '100kb' }))
 app.use(cookieParser())
 
+// Opening the API's own address in a browser shows this instead of a 404.
+app.get('/', (_req, res) => res.json({ name: 'Orchestra API', status: 'ok', health: '/api/health', app: env.clientUrl }))
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 app.use('/api/auth', authRoutes)
 app.use('/api/team', teamRoutes)
