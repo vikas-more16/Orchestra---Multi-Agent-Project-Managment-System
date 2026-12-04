@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard'
 import Team from './pages/Team'
 import Projects from './pages/Projects'
 import Invite from './pages/Invite'
+import RequestPortal from './pages/RequestPortal'
 import AppLayout from './components/AppLayout'
 import ProjectLayout, { ProjectIndex } from './pages/project/ProjectLayout'
 import ProjectTab from './pages/project/ProjectTab'
@@ -16,6 +17,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/invite/:token" element={<Invite />} />
+      {/* Public client request page: the token in the link is the only credential. */}
+      <Route path="/request/:token" element={<RequestPortal />} />
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

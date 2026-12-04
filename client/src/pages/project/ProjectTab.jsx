@@ -4,9 +4,16 @@ import ProjectAI from './ProjectAI'
 import ProjectBacklog from './ProjectBacklog'
 import ProjectBoard from './ProjectBoard'
 import ProjectDevelopment from './ProjectDevelopment'
+import ProjectCalendar from './ProjectCalendar'
+import ProjectDocs from './ProjectDocs'
+import ProjectForms from './ProjectForms'
 import ProjectSummary from './ProjectSummary'
+import ProjectTimeline from './ProjectTimeline'
 
-const VIEWS = { summary: ProjectSummary, ai: ProjectAI, board: ProjectBoard, backlog: ProjectBacklog, development: ProjectDevelopment }
+const VIEWS = {
+  summary: ProjectSummary, ai: ProjectAI, board: ProjectBoard, backlog: ProjectBacklog,development: ProjectDevelopment, docs: ProjectDocs, timeline: ProjectTimeline,
+  forms: ProjectForms, calendar: ProjectCalendar,
+}
 
 function TabPlaceholder({ tab }) {
   return (

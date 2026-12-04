@@ -11,7 +11,7 @@ const requirementSchema = new mongoose.Schema(
     text: { type: String, required: true },
     area: String, // functional area, used to group requirements into epics
     acceptanceCriteria: { type: [String], default: [] },
-    source: { type: String, enum: ['brd', 'user'], default: 'brd' },
+    source: { type: String, enum: ['brd', 'user', 'form'], default: 'brd' }, // form = a client request (FRM-n)
   },
   { _id: false },
 )

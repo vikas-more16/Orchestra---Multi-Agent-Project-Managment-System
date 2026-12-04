@@ -7,6 +7,7 @@ import { audit } from '../audit.js'
 import { loadBrdText } from '../brdText.js'
 import { loadContext } from '../memory/projectMemory.js'
 import { policyFor, propose } from './policy.js'
+import { requirementsAwaitingApproval } from './requests.js'
 
 const PLANNABLE = new Set(['functional', 'business_rule', 'dependency'])
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n) || lo)))
@@ -25,7 +26,8 @@ async function analyzeBrdIntoMemory(runCtx, context) {
   if (text.length < 40) throw new Error('The BRD appears to be empty or unreadable (for example a scanned PDF without text).')
 
   const analysis = await getAgent('planning').skills.analyzeBrd(runCtx, text)
-  const userReqs = memory.brd.requirements.filter((r) => r.source === 'user')
+  // Requirements added in chat or through client requests survive a new BRD.
+  const userReqs = memory.brd.requirements.filter((r) => r.source !== 'brd')
   const previous = memory.brd.requirements.length
 
   memory.brd.fileId = project.brd.fileId
@@ -186,11 +188,14 @@ export async function planProject(projectId, runCtx) {
     return { status: 'awaiting_input', summary: 'Waiting for clarification: no requirements found in the BRD.' }
   }
 
-  const todo = uncoveredRequirements(context.memory, context.items)
+  // Requirements already in a plan that waits for approval are not proposed a second time.
+  const waiting = await requirementsAwaitingApproval(projectId)
+  const todo = uncoveredRequirements(context.memory, context.items).filter((r) => !waiting.has(r.id))
   if (todo.length === 0) {
     context.memory.planning.status = 'planned'
     await context.memory.save()
-    return { status: 'succeeded', summary: 'Every requirement is already covered by the backlog.', changed: false }
+    const summary = waiting.size ? 'Every requirement is covered by the backlog or waiting for your approval.' : 'Every requirement is already covered by the backlog.'
+    return { status: 'succeeded', summary, changed: false }
   }
 
   await runCtx.step(`Planning epics for ${todo.length} requirement(s)`)

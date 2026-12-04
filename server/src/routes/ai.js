@@ -2,6 +2,8 @@ import { Router } from 'express'
 import {
   getAiState, listAudit, loadOwnedProject, postApproval, postClarification, sendPrompt, startPlanning, updateSettings,
 } from '../controllers/aiController.js'
+import { createRequest, disableLink, enableLink, listRequests } from '../controllers/formController.js'
+import { createMeeting, deleteMeeting, listMeetings, updateMeeting } from '../controllers/meetingController.js'
 import { getWorkItem, listWorkItems, patchStatus } from '../controllers/workItemController.js'
 import {
   createTaskBranch, getDevelopment, linkRepo, syncNow, unlinkRepo, updateDevSettings,
@@ -31,5 +33,15 @@ router.post('/development/repos', linkRepo)
 router.delete('/development/repos/:repoId', unlinkRepo)
 router.post('/development/sync', syncNow)
 router.put('/development/settings', updateDevSettings)
+
+router.get('/forms', listRequests)
+router.post('/forms', createRequest)
+router.post('/forms/link', enableLink)
+router.delete('/forms/link', disableLink)
+
+router.get('/meetings', listMeetings)
+router.post('/meetings', createMeeting)
+router.put('/meetings/:noteId', updateMeeting)
+router.delete('/meetings/:noteId', deleteMeeting)
 
 export default router

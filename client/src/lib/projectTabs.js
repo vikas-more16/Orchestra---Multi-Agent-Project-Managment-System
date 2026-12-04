@@ -10,7 +10,7 @@ export const PROJECT_TABS = [
   { id: 'board', label: 'Board', Icon: Columns3, description: 'Track tasks across To Do, In Progress, In Review and Done.' },
   { id: 'development', label: 'Development', Icon: CodeXml, description: 'Branches, commits and pull requests linked to tasks.' },
   { id: 'timeline', label: 'Timeline', Icon: ChartGantt, description: 'Epics and milestones on a Gantt-style roadmap.' },
-  { id: 'docs', label: 'Docs', Icon: FileText, description: 'Specs, meeting notes and agent-written documents.' },
+  { id: 'docs', label: 'Docs', Icon: FileText, description: 'Project plan, requirements spec and meeting notes.' },
   { id: 'forms', label: 'Forms', Icon: ClipboardList, description: 'Collect requests from stakeholders as tasks.' },
   { id: 'calendar', label: 'Calendar', Icon: CalendarDays, description: 'Due dates, sprints and releases by date.' },
   { id: 'code', label: 'Code', Icon: Code, description: 'Repositories connected to this project.' },

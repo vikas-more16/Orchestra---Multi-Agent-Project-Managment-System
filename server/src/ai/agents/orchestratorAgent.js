@@ -1,5 +1,5 @@
 import { arr, chatJSON, obj, oneOf, str } from '../llm.js'
-import { backlogDigest, projectDigest, teamDigest, userContextDigest } from '../memory/projectMemory.js'
+import { backlogDigest, meetingsDigest, projectDigest, teamDigest, userContextDigest } from '../memory/projectMemory.js'
 
 /**
  * The Orchestrator's own LLM skills: understanding a user request (intent routing) and answering
@@ -36,7 +36,7 @@ Intents:
 - add_instruction: a preference, constraint, tech-stack choice or planning rule to remember (e.g. "use PostgreSQL", "sprints of 1 week", "Yash only does frontend").
 - answer_clarification: answers one of the open clarification questions.
 - reschedule: re-run assignment/scheduling, e.g. "assign the vacant tasks", "rebalance workload".
-- question: asks about the project status, plan, team, risks or tasks.
+- question: asks about the project status, plan, team, risks, tasks or what was said in meetings.
 - other: anything else.`,
     user: `Open clarification questions:
 ${openClarifications.map((c, i) => `${i + 1}. ${c.question}`).join('\n') || '(none)'}
@@ -71,6 +71,9 @@ ${facts}
 
 User context:
 ${userContextDigest(context.memory)}
+
+Meeting notes (newest first):
+${meetingsDigest(context.meetings)}
 
 Question: ${text}`,
   })
