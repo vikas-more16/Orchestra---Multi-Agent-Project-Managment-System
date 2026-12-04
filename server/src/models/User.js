@@ -12,6 +12,17 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['manager', 'admin'], default: 'manager' },
     providers: { type: [String], enum: ['password', 'google'], default: [] },
     lastLoginAt: { type: Date },
+    // Connected GitHub account. The access token is stored encrypted and never sent to the browser.
+    github: {
+      id: Number,
+      login: String,
+      name: String,
+      avatarUrl: String,
+      via: { type: String, enum: ['oauth', 'token'] },
+      scopes: { type: [String], default: undefined },
+      token: { type: String, select: false },
+      connectedAt: Date,
+    },
   },
   { timestamps: true },
 )
@@ -35,6 +46,7 @@ userSchema.methods.toPublic = function toPublic() {
     avatar: this.avatar,
     role: this.role,
     providers: this.providers,
+    github: this.github?.login ? { login: this.github.login, avatarUrl: this.github.avatarUrl } : null,
     createdAt: this.createdAt,
   }
 }

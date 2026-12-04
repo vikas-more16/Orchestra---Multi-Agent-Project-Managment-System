@@ -8,6 +8,8 @@ import teamRoutes from './routes/team.js'
 import projectRoutes from './routes/projects.js'
 import inviteRoutes from './routes/invites.js'
 import aiRoutes from './routes/ai.js'
+import githubRoutes from './routes/github.js'
+import { receiveWebhook } from './controllers/githubController.js'
 import { errorHandler, notFound } from './middleware/errorHandler.js'
 
 export const app = express()
@@ -15,6 +17,8 @@ export const app = express()
 app.set('trust proxy', 1)
 app.use(helmet())
 app.use(cors({ origin: env.clientUrl, credentials: true }))
+// Before express.json(): GitHub's signature is computed over the exact bytes it sent.
+app.post('/api/github/webhook', express.raw({ type: 'application/json', limit: '5mb' }), receiveWebhook)
 app.use(express.json({ limit: '100kb' }))
 app.use(cookieParser())
 
@@ -23,6 +27,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/team', teamRoutes)
 app.use('/api/projects', projectRoutes)
 app.use('/api/projects/:id', aiRoutes)
+app.use('/api/github', githubRoutes)
 app.use('/api/invites', inviteRoutes)
 
 app.use(notFound)

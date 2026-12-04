@@ -7,10 +7,10 @@ export class ApiError extends Error {
 }
 
 /**
- * Where the backend lives, from VITE_API_URL in client/.env (e.g. https://api.example.com).
+ * Where the backend lives, from API_URL in client/.env (e.g. https://api.example.com).
  * Empty means the app's own origin: in development the Vite server forwards /api to the backend.
  */
-const API_ORIGIN = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
+const API_ORIGIN = (import.meta.env.API_URL ?? '').trim().replace(/\/+$/, '')
 export const API_BASE = `${API_ORIGIN}/api`
 
 /** Full URL of an API path, for links the browser opens itself (file downloads, the GitHub sign-in redirect). */

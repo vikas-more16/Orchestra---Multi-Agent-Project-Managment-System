@@ -9,6 +9,7 @@ import { PROJECT_TABS, TAB_BY_ID } from '../../lib/projectTabs'
 import '../../styles/team.css'
 import '../../styles/project.css'
 import '../../styles/ai.css'
+import '../../styles/development.css'
 
 function TabMenu({ index, count, onMove, onRemove }) {
   return (

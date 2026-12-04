@@ -19,4 +19,16 @@ export const env = {
     pass: process.env.SMTP_PASS,
     from: process.env.MAIL_FROM || `Orchestra <${process.env.SMTP_USER}>`,
   },
+  github: {
+    // OAuth App (github.com/settings/developers). Without it, people connect with a personal access token.
+    clientId: process.env.GITHUB_CLIENT_ID || '',
+    clientSecret: process.env.GITHUB_CLIENT_SECRET || '',
+    // Must match the OAuth App's "Authorization callback URL". Through the Vite proxy in development.
+    callbackUrl: process.env.GITHUB_CALLBACK_URL
+      || `${process.env.CLIENT_URL || 'http://localhost:5173'}/api/github/callback`,
+    // Public URL GitHub can reach (e.g. an ngrok tunnel) + /api/github/webhook. Empty: poll instead.
+    webhookUrl: process.env.GITHUB_WEBHOOK_URL || '',
+    // Minutes between background syncs of linked repositories (0 disables polling).
+    syncMinutes: Number(process.env.GITHUB_SYNC_MINUTES ?? 5),
+  },
 }
