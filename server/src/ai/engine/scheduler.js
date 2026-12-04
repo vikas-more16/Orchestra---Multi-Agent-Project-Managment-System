@@ -14,6 +14,9 @@ const REMAINING = { todo: 1, in_progress: 0.6, in_review: 0.25 }
 const VACANT_DAILY_HOURS = 6
 const DEFAULT_TASK_HOURS = 4
 
+/** Hours of work left on an open task, as the scheduler books it: started work counts as partly done. */
+export const remainingHours = (task) => Math.max(1, task.estimateHours || DEFAULT_TASK_HOURS) * (REMAINING[task.status] ?? 1)
+
 const id = (x) => String(x?._id ?? x)
 
 /** Dependency-respecting order; among ready tasks the most important goes first. */
@@ -89,7 +92,7 @@ export function schedule(items, team, options) {
   for (const task of ordered) {
     const deps = depsOf.get(id(task._id))
     const earliest = Math.max(now, ...deps.map((d) => finish.get(d) ?? now))
-    const hours = Math.max(1, task.estimateHours || DEFAULT_TASK_HOURS) * (REMAINING[task.status] ?? 1)
+    const hours = remainingHours(task)
 
     let slot = task.assignee ? members.get(id(task.assignee)) : undefined
     let state = 'assigned'

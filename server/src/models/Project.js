@@ -55,9 +55,11 @@ projectSchema.index({ 'github.repos.repoId': 1 })
 projectSchema.index({ owner: 1, key: 1 }, { unique: true })
 projectSchema.index({ 'intake.token': 1 }, { unique: true, sparse: true })
 
-// Tabs removed from the app (Code, Deployments) can still be saved on older projects: drop them, so the
-// project stays valid on its next save and the client is never sent a tab it cannot show.
-const knownTabs = (tabs) => (tabs ?? []).filter((t) => PROJECT_TABS.includes(t))
+// Older projects can still have tabs saved that the app no longer has. A replaced tab takes its
+// successor's place (Releases became Members); a removed one (Code, Deployments) is dropped. Either way
+// the project stays valid on its next save and the client is never sent a tab it cannot show.
+const RENAMED_TABS = { releases: 'members' }
+const knownTabs = (tabs) => [...new Set((tabs ?? []).map((t) => RENAMED_TABS[t] ?? t))].filter((t) => PROJECT_TABS.includes(t))
 
 projectSchema.pre('validate', function dropRemovedTabs() {
   if (this.tabs?.some((t) => !PROJECT_TABS.includes(t))) this.tabs = knownTabs(this.tabs)

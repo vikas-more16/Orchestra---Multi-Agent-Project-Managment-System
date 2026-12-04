@@ -5,6 +5,7 @@ import {
 import { createRequest, disableLink, enableLink, listRequests } from '../controllers/formController.js'
 import { createMeeting, deleteMeeting, listMeetings, updateMeeting } from '../controllers/meetingController.js'
 import { createStatusReport, getReports } from '../controllers/reportController.js'
+import { getMembers } from '../controllers/membersController.js'
 import { getWorkItem, listWorkItems, patchStatus } from '../controllers/workItemController.js'
 import {
   createTaskBranch, getDevelopment, linkRepo, syncNow, unlinkRepo, updateDevSettings,
@@ -48,5 +49,8 @@ router.delete('/meetings/:noteId', deleteMeeting)
 // Reports tab: burndown, velocity and the Reporting Agent's status reports.
 router.get('/reports', getReports)
 router.post('/reports/status', createStatusReport)
+
+// Members tab: workload, tasks and delivery of each person on the project.
+router.get('/members', getMembers)
 
 export default router

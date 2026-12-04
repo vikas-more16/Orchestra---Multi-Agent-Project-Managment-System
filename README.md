@@ -15,6 +15,7 @@ Orchestra is an AI-assisted project planning and workflow platform built as a fu
 - **Project views** — Summary, backlog, board, development, team, and AI orchestrator interfaces.
 - **GitHub integration** — Connect a GitHub account, link repositories, and see branches, commits, and pull requests on the tasks they belong to.
 - **Reports** — Sprint and project burndown, velocity, and status reports written by the Reporting Agent.
+- **Members** — Each person's tasks, workload across projects, and pace, with who is free, overloaded, or needs support.
 - **Audit trail** — Record agent actions and approval decisions for review.
 
 ## Tech Stack
@@ -209,6 +210,14 @@ The Reports tab measures the plan as the team works through it. Every number com
 - **Health** is decided by rules: *off track* when the forecast finish is more than 7 days after the deadline; *at risk* when it is late at all, or when tasks are overdue or have nobody to do them; *on track* otherwise.
 - **Status reports** are written by the Reporting Agent (`server/src/ai/agents/reportingAgent.js`) when the manager asks for one. It is given the measured facts and the health, and only writes the wording: headline, summary, highlights, risks and next steps. Each report runs in the project's agent queue, so it appears under Agent runs and in the audit trail. Writing reports needs `LLM_API_KEY`; the charts do not.
 
+## Members tab
+
+The Members tab shows who is on the project, what each person is working on and has next, how loaded they are, and how their work is going. The numbers come from `server/src/ai/engine/members.js`, which is deterministic and unit-tested.
+
+- **Workload** looks two weeks ahead across all of the person's projects, because their capacity is shared. Each open task's remaining hours (counted as the scheduler counts them) are spread over its planned working days, and the hours inside the window are compared with the person's capacity. People are *free* below 25%, *have capacity* up to 70%, are *busy* up to 100%, and *overloaded* above that.
+- **Delivery** is measured by pace, not due dates, because the Orchestrator reschedules open tasks every hour. Pace compares the weekday time from starting a task (moving it to In Progress) to finishing it with the time its estimate needs at the person's daily capacity. A person is *strong* within 1× the estimate, *steady* up to 1.5×, and *needs support* above 1.5×, or when a task has been in progress for more than twice its estimate (and at least three working days). Pace is judged once someone has finished three tasks with a recorded start. Tasks moved through In Progress to Done within 15 minutes are left out, because the board was updated afterwards.
+- **By role** groups tasks by the role they need, with the people who hold it and the tasks nobody can take.
+
 ## Deploying (Vercel + Render)
 
 The frontend runs on Vercel and the API on Render. `client/vercel.json` makes Vercel forward every `/api/*` request to the Render service. The browser then only ever talks to the Vercel domain, so the login cookie is first-party and works in every browser. The same file also serves `index.html` for app routes, so refreshing a page like `/projects/123` works.
@@ -256,6 +265,7 @@ npm test         # Run the scheduler, dependency engine and GitHub helper tests
 - `/api/projects/:id/ai` — Planning, orchestration, approvals, audit, and work-item operations.
 - `/api/projects/:id/development` — Linked repositories, synced branches, commits and pull requests, sync and settings.
 - `/api/projects/:id/reports` — Progress, burndown and velocity (`GET`), and status reports from the Reporting Agent (`POST /reports/status`).
+- `/api/projects/:id/members` — Each member's tasks, workload, and delivery, plus tasks by role and tasks without an owner.
 - `/api/github` — GitHub connection (OAuth or token), repository list, and the webhook receiver.
 - `/api/health` — Basic server health check.
 

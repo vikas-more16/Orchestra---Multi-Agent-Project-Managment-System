@@ -14,13 +14,23 @@ test('tabs removed from the app are dropped from saved projects', async () => {
   assert.deepEqual([...project.tabs], ['summary', 'board'])
 })
 
+test('a saved Releases tab becomes Members, in the same place', async () => {
+  const project = Project.hydrate({ _id: new mongoose.Types.ObjectId(), owner, name: 'Shop', key: 'SHOP', tabs: ['summary', 'releases', 'board'] })
+  assert.deepEqual(project.toPublic().tabs, ['summary', 'members', 'board'])
+  await project.validate()
+  assert.deepEqual([...project.tabs], ['summary', 'members', 'board'])
+  // Never twice, if Members was already there.
+  const both = Project.hydrate({ _id: new mongoose.Types.ObjectId(), owner, name: 'Shop', key: 'SHOP', tabs: ['members', 'releases'] })
+  assert.deepEqual(both.toPublic().tabs, ['members'])
+})
+
 test('a project that only listed removed tabs shows every tab', () => {
   const project = Project.hydrate({ _id: new mongoose.Types.ObjectId(), owner, name: 'Shop', key: 'SHOP', tabs: ['code'] })
   assert.deepEqual(project.toPublic().tabs, PROJECT_TABS)
 })
 
-test('the Reports tab is available and Code and Deployments are not', () => {
+test('Reports and Members are tabs; Code, Deployments and Releases are not', () => {
   assert.ok(PROJECT_TABS.includes('reports'))
-  assert.ok(!PROJECT_TABS.includes('code'))
-  assert.ok(!PROJECT_TABS.includes('deployments'))
+  assert.ok(PROJECT_TABS.includes('members'))
+  for (const removed of ['code', 'deployments', 'releases']) assert.ok(!PROJECT_TABS.includes(removed))
 })

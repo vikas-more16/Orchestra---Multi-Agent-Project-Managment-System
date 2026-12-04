@@ -30,7 +30,7 @@ const earliest = (dates) => {
 export const taskWeight = (t) => t.estimateHours || 1
 const hours = (tasks) => round1(tasks.reduce((n, t) => n + taskWeight(t), 0))
 /** When a task was finished, or null. Tasks finished before completedAt was recorded use their last update. */
-const doneAt = (t) => (t.status === 'done' ? new Date(t.completedAt ?? t.updatedAt ?? 0) : null)
+export const doneAt = (t) => (t.status === 'done' ? new Date(t.completedAt ?? t.updatedAt ?? 0) : null)
 const brief = (t) => ({
   key: t.key,
   title: t.title,
