@@ -13,6 +13,7 @@ import {
 } from '../ai/orchestrator/index.js'
 import { policyFor } from '../ai/orchestrator/policy.js'
 import { HttpError } from '../utils/HttpError.js'
+import { assertAllowed } from '../billing/service.js'
 
 /** Every AI route is scoped to a project the signed-in manager owns. */
 export async function loadOwnedProject(req, _res, next) {
@@ -22,6 +23,12 @@ export async function loadOwnedProject(req, _res, next) {
   req.project = project
   next()
 }
+
+/** A plan waiting for approval, without the full breakdown: its epics and the Critic Agent's review. */
+const planSummary = ({ proposal, review }) => ({
+  epics: proposal.epics.map((e) => ({ name: e.name, stories: e.stories.length, tasks: e.stories.reduce((n, s) => n + s.tasks.length, 0) })),
+  review: review ?? null,
+})
 
 export async function getAiState(req, res) {
   const projectId = req.project._id
@@ -36,7 +43,7 @@ export async function getAiState(req, res) {
     agents: listAgents(),
     busy: runs.some((r) => r.status === 'running' || r.status === 'queued'),
     runs,
-    pending: pending.map(({ payload, ...p }) => ({ ...p, payload: payload?.proposal ? { epics: payload.proposal.epics.map((e) => ({ name: e.name, stories: e.stories.length, tasks: e.stories.reduce((n, s) => n + s.tasks.length, 0) })) } : payload })),
+    pending: pending.map(({ payload, ...p }) => ({ ...p, payload: payload?.proposal ? planSummary(payload) : payload })),
     memory: {
       info: memory.info,
       brd: {
@@ -58,6 +65,7 @@ export async function getAiState(req, res) {
 
 export async function startPlanning(req, res) {
   if (!req.project.brd?.fileId) throw new HttpError(400, 'Upload a BRD before planning this project.')
+  await assertAllowed(req.user, 'ai')
   requestPlanning(req.project._id, 'PLAN_REQUESTED')
   res.status(202).json({ message: 'Planning started' })
 }
@@ -66,6 +74,7 @@ export async function sendPrompt(req, res) {
   const text = String(req.body.text ?? '').trim()
   if (text.length < 2) throw new HttpError(422, 'Write a message for the Orchestrator')
   if (text.length > 4000) throw new HttpError(422, 'Keep messages under 4000 characters')
+  await assertAllowed(req.user, 'ai')
   handlePrompt(req.project._id, text)
   res.status(202).json({ message: 'Received' })
 }

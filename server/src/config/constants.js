@@ -37,7 +37,7 @@ export const BRD_TYPES = {
 // Views a project can show as tabs (labels and icons live in the client). New projects start with all of them.
 export const PROJECT_TABS = [
   'summary', 'ai', 'backlog', 'board', 'development', 'timeline', 'docs',
-  'forms', 'calendar', 'code', 'deployments', 'reports', 'releases',
+  'forms', 'calendar', 'reports', 'members',
 ]
 
 // When nobody has the exact role, which other roles may take the work (in order of preference).
@@ -54,13 +54,20 @@ export const ROLE_FALLBACKS = {
 }
 
 // Actions an agent may take and whether they run automatically or wait for the manager.
+// `agent` is the agent that takes the action; null when no agent checks the setting yet.
 export const AI_ACTIONS = {
-  create_work_items: { label: 'Create epics, stories, tasks and subtasks', default: 'auto' },
-  assign_task: { label: 'Assign unassigned tasks', default: 'auto' },
-  send_notifications: { label: 'Email assignees about new tasks', default: 'auto' },
-  update_status: { label: 'Update statuses and unblock dependent work', default: 'auto' },
-  reassign_critical_task: { label: 'Reassign Critical or High priority tasks', default: 'approval' },
-  change_deadline: { label: 'Change the project deadline', default: 'approval' },
-  change_scope: { label: 'Re-plan after a BRD change or new requirement', default: 'approval' },
-  remove_work_item: { label: 'Remove backlog items', default: 'approval' },
+  create_work_items: { label: 'Create epics, stories, tasks and subtasks', default: 'auto', agent: 'planning' },
+  change_scope: { label: 'Re-plan after a BRD change or new requirement', default: 'approval', agent: 'planning' },
+  assign_task: { label: 'Assign unassigned tasks', default: 'auto', agent: 'orchestrator' },
+  send_notifications: { label: 'Email assignees about new tasks', default: 'auto', agent: 'orchestrator' },
+  reassign_critical_task: { label: 'Reassign Critical or High priority tasks', default: 'approval', agent: 'orchestrator' },
+  change_deadline: { label: 'Change the project deadline', default: 'approval', agent: 'orchestrator' },
+  update_status: { label: 'Update statuses and unblock dependent work', default: 'auto', agent: null },
+  remove_work_item: { label: 'Remove backlog items', default: 'approval', agent: null },
+}
+
+// Switches for what an agent does, per project. Missing keys fall back to the default.
+export const AGENT_SETTINGS = {
+  plan_review: { agent: 'critic', label: 'Review every plan before it reaches the backlog', default: true },
+  plan_revision: { agent: 'critic', label: 'Send epics with problems back to the Planning Agent to fix', default: true, requires: 'plan_review' },
 }

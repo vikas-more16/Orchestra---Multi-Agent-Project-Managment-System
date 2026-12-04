@@ -1,5 +1,7 @@
+import { criticAgent } from './criticAgent.js'
 import { orchestratorAgent } from './orchestratorAgent.js'
 import { planningAgent } from './planningAgent.js'
+import { reportingAgent } from './reportingAgent.js'
 
 /**
  * Agent registry. New specialised agents (monitoring, reporting, QA...) register here with their
@@ -20,5 +22,12 @@ export function getAgent(name) {
 
 export const listAgents = () => [...agents.values()].map(({ name, label, description }) => ({ name, label, description }))
 
+/** Everything the Agents page shows about each agent: what it does, with which model, and when it runs. */
+export const agentProfiles = () => [...agents.values()].map(({ name, label, description, uses = [], triggers = [], runsWithin = null, settingsNote = null }) => ({
+  name, label, description, uses, triggers, runsWithin, settingsNote,
+}))
+
 registerAgent(orchestratorAgent)
 registerAgent(planningAgent)
+registerAgent(criticAgent)
+registerAgent(reportingAgent)

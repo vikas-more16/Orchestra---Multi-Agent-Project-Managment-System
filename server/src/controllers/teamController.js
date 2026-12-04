@@ -7,6 +7,7 @@ import { HttpError } from '../utils/HttpError.js'
 import { emailEnabled, sendInviteEmail } from '../utils/mailer.js'
 import { memberChanged } from '../ai/orchestrator/index.js'
 import { WorkItem } from '../models/WorkItem.js'
+import { assertAllowed } from '../billing/service.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -71,6 +72,7 @@ export async function listMembers(req, res) {
 }
 
 export async function inviteMember(req, res) {
+  await assertAllowed(req.user, 'member')
   const name = String(req.body.name ?? '').trim()
   const email = String(req.body.email ?? '').trim().toLowerCase()
   const { role } = req.body

@@ -7,12 +7,14 @@ import ProjectDevelopment from './ProjectDevelopment'
 import ProjectCalendar from './ProjectCalendar'
 import ProjectDocs from './ProjectDocs'
 import ProjectForms from './ProjectForms'
+import ProjectMembers from './ProjectMembers'
+import ProjectReports from './ProjectReports'
 import ProjectSummary from './ProjectSummary'
 import ProjectTimeline from './ProjectTimeline'
 
 const VIEWS = {
   summary: ProjectSummary, ai: ProjectAI, board: ProjectBoard, backlog: ProjectBacklog,development: ProjectDevelopment, docs: ProjectDocs, timeline: ProjectTimeline,
-  forms: ProjectForms, calendar: ProjectCalendar,
+  forms: ProjectForms, calendar: ProjectCalendar, reports: ProjectReports, members: ProjectMembers,
 }
 
 function TabPlaceholder({ tab }) {

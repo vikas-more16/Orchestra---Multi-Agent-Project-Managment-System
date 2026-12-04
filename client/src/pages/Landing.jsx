@@ -77,12 +77,13 @@ export default function Landing() {
             <a href="#agents">Agents</a>
             <a href="#how">How it works</a>
             <a href="#compare">Why Orchestra</a>
+            <Link to="/pricing">Pricing</Link>
             {user ? (
               <Link className="btn btn-gold" to="/dashboard">Open dashboard</Link>
             ) : (
               <>
                 <Link to="/login">Sign in</Link>
-                <Link className="btn btn-gold" to="/register">Get started free</Link>
+                <Link className="btn btn-gold" to="/register">Start free trial</Link>
               </>
             )}
           </nav>

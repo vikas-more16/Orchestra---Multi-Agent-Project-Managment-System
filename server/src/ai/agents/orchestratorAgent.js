@@ -6,6 +6,11 @@ import { backlogDigest, meetingsDigest, projectDigest, teamDigest, userContextDi
  * questions from Project Memory. Everything else it delegates to specialised agents.
  */
 
+const MODELS = {
+  routeRequest: { tier: 'fast', reasoning: 'low', maxTokens: 2000 },
+  answerQuestion: { tier: 'fast', reasoning: 'low', maxTokens: 2500 },
+}
+
 export const INTENTS = [
   'plan_project', 'add_requirements', 'change_deadline', 'set_start_date', 'add_instruction',
   'answer_clarification', 'reschedule', 'question', 'other',
@@ -22,9 +27,7 @@ const routeSchema = obj({
 export async function routeRequest(ctx, { text, context, openClarifications }) {
   const today = new Date().toISOString().slice(0, 10)
   const { data, usage } = await chatJSON({
-    tier: 'fast',
-    reasoning: 'low',
-    maxTokens: 2000,
+    ...MODELS.routeRequest,
     schemaName: 'route',
     schema: routeSchema,
     system: `You are the Orchestrator of an AI project-management system. Classify the manager's message into one intent and extract its details. Today is ${today}.
@@ -52,9 +55,7 @@ Manager's message:
 
 export async function answerQuestion(ctx, { text, context, facts }) {
   const { data, usage } = await chatJSON({
-    tier: 'fast',
-    reasoning: 'low',
-    maxTokens: 2500,
+    ...MODELS.answerQuestion,
     schemaName: 'answer',
     schema: obj({ answer: str('Concise answer in plain text, using only the facts provided') }),
     system: 'You are the Orchestrator of an AI project-management system. Answer the manager using only the project facts given. If the facts do not contain the answer, say so. Be concise and specific (cite task keys, dates, names).',
@@ -86,4 +87,14 @@ export const orchestratorAgent = {
   label: 'Orchestrator Agent',
   description: 'Understands requests, routes them to agents, validates output and keeps Project Memory consistent.',
   skills: { routeRequest, answerQuestion },
+  uses: [
+    { skill: 'routeRequest', label: 'Understands your chat messages and routes them to the right agent', ...MODELS.routeRequest },
+    { skill: 'answerQuestion', label: 'Answers questions from Project Memory, in chat and on the client request portal', ...MODELS.answerQuestion },
+  ],
+  triggers: [
+    'You send a message in the AI tab',
+    'A client submits a request through the portal',
+    'A task changes status or a team member changes',
+    'Every hour, to keep sprints and assignments up to date',
+  ],
 }

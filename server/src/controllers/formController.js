@@ -9,6 +9,7 @@ import { loadContext } from '../ai/memory/projectMemory.js'
 import { submitRequest } from '../ai/orchestrator/intake.js'
 import { policyFor } from '../ai/orchestrator/policy.js'
 import { HttpError } from '../utils/HttpError.js'
+import { assertAllowed, projectAllows } from '../billing/service.js'
 
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -152,6 +153,7 @@ export async function createRequest(req, res) {
 
 /** Turns the client link on (creating it if needed); { rotate: true } replaces it with a new one. */
 export async function enableLink(req, res) {
+  await assertAllowed(req.user, 'clientPortal')
   const project = req.project
   if (!project.intake?.token || req.body?.rotate) project.set('intake.token', crypto.randomBytes(18).toString('base64url'))
   project.set('intake.enabled', true)
@@ -170,7 +172,10 @@ export async function disableLink(req, res) {
 async function findByToken(token) {
   if (typeof token !== 'string' || token.length < 16) throw new HttpError(404, 'This request link is not valid')
   const project = await Project.findOne({ 'intake.token': token, 'intake.enabled': true }).select('name key')
-  if (!project) throw new HttpError(404, 'This request link is not active. Ask the team for a new one.')
+  // A link stays off while the owner's plan does not include the portal (for example after the trial).
+  if (!project || !(await projectAllows(project._id, 'clientPortal')).ok) {
+    throw new HttpError(404, 'This request link is not active. Ask the team for a new one.')
+  }
   return project
 }
 

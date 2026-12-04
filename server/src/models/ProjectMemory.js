@@ -56,9 +56,13 @@ const projectMemorySchema = new mongoose.Schema(
       sprintLengthDays: { type: Number, default: 14 },
       scheduleRisk: Mixed, // null, or { estimatedCompletion, deadline, differenceDays, reasons[] }
       vacantRoles: { type: [String], default: [] },
+      // The Critic Agent's review of the latest plan: { reviewedAt, summary, found, revised, kept, remaining, issues[] }
+      lastReview: Mixed,
     },
     // Per action: 'auto' or 'approval'. Missing keys fall back to DEFAULT_APPROVALS.
     approvals: { type: Mixed, default: () => ({}) },
+    // Per agent switch (AGENT_SETTINGS): true or false. Missing keys fall back to the default.
+    agentSettings: { type: Mixed, default: () => ({}) },
   },
   { timestamps: true, minimize: false },
 )

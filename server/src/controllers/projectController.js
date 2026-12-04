@@ -3,6 +3,7 @@ import { PROJECT_MODELS, PROJECT_MODEL_IDS, PROJECT_TABS } from '../config/const
 import { Project } from '../models/Project.js'
 import { TeamMember } from '../models/TeamMember.js'
 import { HttpError } from '../utils/HttpError.js'
+import { assertAllowed } from '../billing/service.js'
 import { checkBrd, deleteBrd, openBrd, saveBrd } from '../utils/brdStorage.js'
 import { llmConfigured } from '../ai/llm.js'
 import { requestPlanning } from '../ai/orchestrator/index.js'
@@ -12,6 +13,7 @@ import { MeetingNote } from '../models/MeetingNote.js'
 import { PendingAction } from '../models/PendingAction.js'
 import { ProjectMemory } from '../models/ProjectMemory.js'
 import { Sprint } from '../models/Sprint.js'
+import { StatusReport } from '../models/StatusReport.js'
 import { WorkItem } from '../models/WorkItem.js'
 import { DevActivity } from '../models/DevActivity.js'
 import { github } from '../github/client.js'
@@ -47,6 +49,7 @@ export async function listProjects(req, res) {
 }
 
 export async function createProject(req, res) {
+  await assertAllowed(req.user, 'project')
   const name = String(req.body.name ?? '').trim()
   const key = String(req.body.key ?? '').trim().toUpperCase()
   const description = String(req.body.description ?? '').trim()
@@ -150,6 +153,7 @@ export async function deleteProject(req, res) {
     ProjectMemory.deleteOne({ project: project._id }), AgentRun.deleteMany({ project: project._id }),
     AuditLog.deleteMany({ project: project._id }), PendingAction.deleteMany({ project: project._id }),
     DevActivity.deleteMany({ project: project._id }), MeetingNote.deleteMany({ project: project._id }),
+    StatusReport.deleteMany({ project: project._id }),
   ])
   res.json({ message: 'Project deleted' })
 }

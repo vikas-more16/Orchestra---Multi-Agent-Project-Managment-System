@@ -11,6 +11,13 @@ import {
  * writes it to memory and the deterministic engine schedules and assigns it.
  */
 
+// Which model each skill uses. Shown on the Agents page, so it is defined once here.
+const MODELS = {
+  analyzeBrd: { tier: 'fast', reasoning: 'low', maxTokens: 6000 },
+  planEpics: { tier: 'planner', reasoning: 'medium', maxTokens: 6000 },
+  decomposeEpic: { tier: 'planner', reasoning: 'low', maxTokens: 7000 },
+}
+
 const PRIORITY = oneOf(['Critical', 'High', 'Medium', 'Low'])
 const ROLE = oneOf(MEMBER_ROLES)
 
@@ -42,9 +49,7 @@ const analysisSchema = obj({
 
 async function analyzeChunk(ctx, chunk, index, total) {
   const { data, usage } = await chatJSON({
-    tier: 'fast',
-    reasoning: 'low',
-    maxTokens: 6000,
+    ...MODELS.analyzeBrd,
     schemaName: 'brd_analysis',
     schema: analysisSchema,
     system: `You are a business analyst extracting a structured requirements baseline from a Business Requirements Document (BRD).
@@ -113,9 +118,7 @@ const epicPlanSchema = obj({
 export async function planEpics(ctx, { requirements, context }) {
   const existing = context.items.filter((i) => i.type === 'epic')
   const { data, usage } = await chatJSON({
-    tier: 'planner',
-    reasoning: 'medium',
-    maxTokens: 6000,
+    ...MODELS.planEpics,
     schemaName: 'epic_plan',
     schema: epicPlanSchema,
     system: `You are a senior delivery lead planning a software project. Group the requirements into Epics: large functional areas that each deliver a business objective.
@@ -171,14 +174,33 @@ const decompositionSchema = obj({
   })),
 })
 
-export async function decomposeEpic(ctx, { epic, context }) {
+/** The previous breakdown, trimmed to what a revision needs to keep. */
+const breakdownJSON = (stories) => JSON.stringify(stories.map((s) => ({
+  ref: s.ref, title: s.title, brdRefs: s.brdRefs, priority: s.priority, acceptanceCriteria: s.acceptanceCriteria,
+  tasks: s.tasks.map((t) => ({
+    ref: t.ref, title: t.title, description: String(t.description ?? '').slice(0, 200), requiredRole: t.requiredRole, skills: t.skills,
+    estimateHours: t.estimateHours, priority: t.priority, acceptanceCriteria: t.acceptanceCriteria, dependsOn: t.dependsOn,
+    subtasks: t.subtasks.map((x) => ({ title: x.title, estimateHours: x.estimateHours })),
+  })),
+})))
+
+const revisionDigest = ({ previous, issues }) => `
+
+Your previous breakdown of this epic:
+${breakdownJSON(previous)}
+
+A reviewer found these problems in it:
+${issues.map((i) => `- [${i.severity}]${i.target ? ` ${i.target}:` : ''} ${i.problem} Fix: ${i.suggestion}`).join('\n')}
+
+Return the complete corrected breakdown of the epic. Keep what was right, fix every problem listed, and keep the refs of unchanged stories and tasks.`
+
+/** `revision`, when given, is { previous: stories, issues }: the epic is broken down again to fix them. */
+export async function decomposeEpic(ctx, { epic, context, revision }) {
   const reqIds = new Set(epic.brdRefs)
   const related = context.memory.brd.requirements.filter((r) => reqIds.has(r.id))
   const nfr = context.memory.brd.requirements.filter((r) => r.type === 'non_functional' || r.type === 'constraint')
   const { data, usage } = await chatJSON({
-    tier: 'planner',
-    reasoning: 'low',
-    maxTokens: 7000,
+    ...MODELS.decomposeEpic,
     schemaName: 'epic_decomposition',
     schema: decompositionSchema,
     system: `You break an Epic into User Stories, Tasks and Subtasks for a ${context.project.model ?? 'agile'} team.
@@ -206,15 +228,30 @@ Requirements covered by this epic:
 ${requirementsDigest(related) || '(technical enabler: no direct BRD requirement)'}
 
 Non-functional requirements and constraints to respect:
-${requirementsDigest(nfr, 20) || '(none)'}`,
+${requirementsDigest(nfr, 20) || '(none)'}${revision ? revisionDigest(revision) : ''}`,
   })
   ctx.usage(usage)
   return data
 }
 
+/** Breaks an epic down again, fixing the problems the Critic Agent found in `previous`. */
+export const reviseEpic = (ctx, { epic, context, previous, issues }) => decomposeEpic(ctx, { epic, context, revision: { previous, issues } })
+
 export const planningAgent = {
   name: 'planning',
   label: 'Planning Agent',
   description: 'Converts the BRD and user context into epics, stories, tasks and subtasks.',
-  skills: { analyzeBrd, planEpics, decomposeEpic },
+  skills: { analyzeBrd, planEpics, decomposeEpic, reviseEpic },
+  uses: [
+    { skill: 'analyzeBrd', label: 'Reads the BRD and extracts its requirements', ...MODELS.analyzeBrd },
+    { skill: 'planEpics', label: 'Groups the requirements into epics', ...MODELS.planEpics },
+    { skill: 'decomposeEpic', label: 'Breaks each epic into stories, tasks and subtasks', ...MODELS.decomposeEpic },
+    { skill: 'reviseEpic', label: 'Fixes the epics the Critic Agent sends back', ...MODELS.decomposeEpic },
+  ],
+  triggers: [
+    'A BRD is uploaded or replaced',
+    'You press “Plan project with AI”, or ask for a plan in chat',
+    'New requirements arrive in chat or through a client request',
+    'A blocking question from planning is answered',
+  ],
 }

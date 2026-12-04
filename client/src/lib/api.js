@@ -1,10 +1,14 @@
 export class ApiError extends Error {
-  constructor(status, message, fields) {
+  constructor(status, message, fields, code) {
     super(message)
     this.status = status
     this.fields = fields ?? {}
+    this.code = code ?? null
   }
 }
+
+/** Fired when the server refuses something the account's plan does not include; the app shows a notice. */
+export const PLAN_REQUIRED_EVENT = 'plan-required'
 
 /**
  * Where the backend lives, from API_URL in client/.env (e.g. https://api.example.com).
@@ -27,7 +31,9 @@ export async function api(path, { method = 'GET', body } = {}) {
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    throw new ApiError(res.status, data.message || 'Unable to reach the server', data.fields)
+    const error = new ApiError(res.status, data.message || 'Unable to reach the server', data.fields, data.code)
+    if (data.code === 'plan_required') window.dispatchEvent(new CustomEvent(PLAN_REQUIRED_EVENT, { detail: error.message }))
+    throw error
   }
   return data
 }

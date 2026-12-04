@@ -14,5 +14,7 @@ export function errorHandler(err, _req, res, _next) {
   res.status(status).json({
     message: status === 500 ? 'Something went wrong' : err.message,
     ...(err.fields && { fields: err.fields }),
+    // e.g. 'plan_required': the client links to the Billing page.
+    ...(err instanceof HttpError && typeof err.code === 'string' && { code: err.code }),
   })
 }

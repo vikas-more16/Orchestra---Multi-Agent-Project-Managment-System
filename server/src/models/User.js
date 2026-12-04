@@ -23,6 +23,18 @@ const userSchema = new mongoose.Schema(
       token: { type: String, select: false },
       connectedAt: Date,
     },
+    // The plan this account is on. Status (trialing, active, expired...) is worked out from the dates
+    // when it is read, in billing/subscription.js. trialCheckedAt: the one-trial-per-email check has run.
+    subscription: {
+      plan: { type: String, enum: ['trial', 'starter', 'pro', 'business'] },
+      interval: { type: String, enum: ['month', 'year'] },
+      provider: { type: String, default: 'demo' },
+      startedAt: Date,
+      currentPeriodStart: Date,
+      currentPeriodEnd: Date,
+      cancelAtPeriodEnd: { type: Boolean, default: false },
+      trialCheckedAt: Date,
+    },
   },
   { timestamps: true },
 )

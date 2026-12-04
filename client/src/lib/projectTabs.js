@@ -1,5 +1,5 @@
 import {
-  Bot, CalendarDays, ChartGantt, ChartLine, ClipboardList, Code, CodeXml, Columns3, FileText, Globe, PackageOpen, Rocket, Rows3,
+  Bot, CalendarDays, ChartGantt, ChartLine, ClipboardList, CodeXml, Columns3, FileText, Globe, Rows3, Users,
 } from 'lucide-react'
 
 /** Every view a project can show. Keep the ids in sync with PROJECT_TABS on the server. */
@@ -13,10 +13,8 @@ export const PROJECT_TABS = [
   { id: 'docs', label: 'Docs', Icon: FileText, description: 'Project plan, requirements spec and meeting notes.' },
   { id: 'forms', label: 'Forms', Icon: ClipboardList, description: 'Collect requests from stakeholders as tasks.' },
   { id: 'calendar', label: 'Calendar', Icon: CalendarDays, description: 'Due dates, sprints and releases by date.' },
-  { id: 'code', label: 'Code', Icon: Code, description: 'Repositories connected to this project.' },
-  { id: 'deployments', label: 'Deployments', Icon: Rocket, description: 'Where and when each change was deployed.' },
   { id: 'reports', label: 'Reports', Icon: ChartLine, description: 'Burndown, velocity and agent-generated status reports.' },
-  { id: 'releases', label: 'Releases', Icon: PackageOpen, description: 'Versions, release notes and what shipped.' },
+  { id: 'members', label: 'Members', Icon: Users, description: 'Who is on the project, their workload, and how their work is going.' },
 ]
 
 export const TAB_BY_ID = Object.fromEntries(PROJECT_TABS.map((t) => [t.id, t]))

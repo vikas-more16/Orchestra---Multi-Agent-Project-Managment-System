@@ -1,4 +1,5 @@
 import { User } from '../models/User.js'
+import { ensureTrial } from '../billing/service.js'
 import { firebaseAuth } from '../config/firebase.js'
 import { HttpError } from '../utils/HttpError.js'
 import { clearSession, issueSession } from '../utils/token.js'
@@ -41,6 +42,7 @@ export async function register(req, res) {
     providers: ['password'],
     lastLoginAt: new Date(),
   })
+  await ensureTrial(user) // the free trial starts with the account, if this email has not had one
   issueSession(res, user, remember !== false)
   res.status(201).json({ user: user.toPublic() })
 }
@@ -100,6 +102,7 @@ export async function googleLogin(req, res) {
 
   user.lastLoginAt = new Date()
   await user.save()
+  await ensureTrial(user)
   issueSession(res, user, remember !== false)
   res.json({ user: user.toPublic() })
 }

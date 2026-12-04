@@ -17,6 +17,14 @@ const config = {
 export const llmConfigured = Boolean(config.apiKey || config.baseURL?.includes('localhost'))
 export const llmModels = config.models
 
+/** What the Agents page shows about the connection. Never the API key. */
+export const llmSettings = {
+  provider: (() => {
+    try { return config.baseURL ? new URL(config.baseURL).host : 'api.openai.com' } catch { return 'invalid LLM_BASE_URL' }
+  })(),
+  tokensPerMinute: config.tpmLimit,
+}
+
 const client = llmConfigured
   ? new OpenAI({ baseURL: config.baseURL, apiKey: config.apiKey || 'not-needed', maxRetries: 6, timeout: 180_000 })
   : null
