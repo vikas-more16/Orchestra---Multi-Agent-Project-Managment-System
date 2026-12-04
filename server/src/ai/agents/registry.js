@@ -1,5 +1,6 @@
 import { orchestratorAgent } from './orchestratorAgent.js'
 import { planningAgent } from './planningAgent.js'
+import { reportingAgent } from './reportingAgent.js'
 
 /**
  * Agent registry. New specialised agents (monitoring, reporting, QA...) register here with their
@@ -22,3 +23,4 @@ export const listAgents = () => [...agents.values()].map(({ name, label, descrip
 
 registerAgent(orchestratorAgent)
 registerAgent(planningAgent)
+registerAgent(reportingAgent)

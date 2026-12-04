@@ -55,14 +55,23 @@ projectSchema.index({ 'github.repos.repoId': 1 })
 projectSchema.index({ owner: 1, key: 1 }, { unique: true })
 projectSchema.index({ 'intake.token': 1 }, { unique: true, sparse: true })
 
+// Tabs removed from the app (Code, Deployments) can still be saved on older projects: drop them, so the
+// project stays valid on its next save and the client is never sent a tab it cannot show.
+const knownTabs = (tabs) => (tabs ?? []).filter((t) => PROJECT_TABS.includes(t))
+
+projectSchema.pre('validate', function dropRemovedTabs() {
+  if (this.tabs?.some((t) => !PROJECT_TABS.includes(t))) this.tabs = knownTabs(this.tabs)
+})
+
 projectSchema.methods.toPublic = function toPublic() {
+  const tabs = knownTabs(this.tabs)
   return {
     id: this._id,
     name: this.name,
     key: this.key,
     description: this.description,
     model: this.model,
-    tabs: this.tabs?.length ? this.tabs : PROJECT_TABS,
+    tabs: tabs.length ? tabs : PROJECT_TABS,
     brd: this.brd?.fileId
       ? { name: this.brd.originalName, size: this.brd.size, mimeType: this.brd.mimeType, uploadedAt: this.brd.uploadedAt }
       : null,

@@ -37,7 +37,7 @@ export const BRD_TYPES = {
 // Views a project can show as tabs (labels and icons live in the client). New projects start with all of them.
 export const PROJECT_TABS = [
   'summary', 'ai', 'backlog', 'board', 'development', 'timeline', 'docs',
-  'forms', 'calendar', 'code', 'deployments', 'reports', 'releases',
+  'forms', 'calendar', 'reports', 'releases',
 ]
 
 // When nobody has the exact role, which other roles may take the work (in order of preference).

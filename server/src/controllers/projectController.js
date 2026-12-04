@@ -12,6 +12,7 @@ import { MeetingNote } from '../models/MeetingNote.js'
 import { PendingAction } from '../models/PendingAction.js'
 import { ProjectMemory } from '../models/ProjectMemory.js'
 import { Sprint } from '../models/Sprint.js'
+import { StatusReport } from '../models/StatusReport.js'
 import { WorkItem } from '../models/WorkItem.js'
 import { DevActivity } from '../models/DevActivity.js'
 import { github } from '../github/client.js'
@@ -150,6 +151,7 @@ export async function deleteProject(req, res) {
     ProjectMemory.deleteOne({ project: project._id }), AgentRun.deleteMany({ project: project._id }),
     AuditLog.deleteMany({ project: project._id }), PendingAction.deleteMany({ project: project._id }),
     DevActivity.deleteMany({ project: project._id }), MeetingNote.deleteMany({ project: project._id }),
+    StatusReport.deleteMany({ project: project._id }),
   ])
   res.json({ message: 'Project deleted' })
 }

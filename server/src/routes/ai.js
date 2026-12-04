@@ -4,6 +4,7 @@ import {
 } from '../controllers/aiController.js'
 import { createRequest, disableLink, enableLink, listRequests } from '../controllers/formController.js'
 import { createMeeting, deleteMeeting, listMeetings, updateMeeting } from '../controllers/meetingController.js'
+import { createStatusReport, getReports } from '../controllers/reportController.js'
 import { getWorkItem, listWorkItems, patchStatus } from '../controllers/workItemController.js'
 import {
   createTaskBranch, getDevelopment, linkRepo, syncNow, unlinkRepo, updateDevSettings,
@@ -43,5 +44,9 @@ router.get('/meetings', listMeetings)
 router.post('/meetings', createMeeting)
 router.put('/meetings/:noteId', updateMeeting)
 router.delete('/meetings/:noteId', deleteMeeting)
+
+// Reports tab: burndown, velocity and the Reporting Agent's status reports.
+router.get('/reports', getReports)
+router.post('/reports/status', createStatusReport)
 
 export default router

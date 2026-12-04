@@ -14,6 +14,7 @@ Orchestra is an AI-assisted project planning and workflow platform built as a fu
 - **Scheduling** — Calculate task dates, sprint allocations, dependencies, blocked work, and deadline risks.
 - **Project views** — Summary, backlog, board, development, team, and AI orchestrator interfaces.
 - **GitHub integration** — Connect a GitHub account, link repositories, and see branches, commits, and pull requests on the tasks they belong to.
+- **Reports** — Sprint and project burndown, velocity, and status reports written by the Reporting Agent.
 - **Audit trail** — Record agent actions and approval decisions for review.
 
 ## Tech Stack
@@ -198,6 +199,16 @@ Put its Client ID and a generated client secret in `GITHUB_CLIENT_ID` and `GITHU
 
 **Keeping in sync.** Orchestra syncs when the Development tab is opened (if the data is over a minute old), on **Sync now**, and every `GITHUB_SYNC_MINUTES` in the background. For instant updates, expose the server publicly (for example with ngrok) and set `GITHUB_WEBHOOK_URL`. Repositories linked afterwards get a webhook for push and pull request events, and its deliveries are verified with an HMAC signature.
 
+## Reports tab
+
+The Reports tab measures the plan as the team works through it. Every number comes from `server/src/ai/engine/metrics.js`, which is deterministic and unit-tested. The LLM never computes a number.
+
+- **Work is estimated hours.** Progress, burndown and velocity add up the `estimateHours` of tasks. A task without an estimate counts as one hour, as on the Timeline.
+- **Burndown** shows the hours left at the end of each day, for one sprint or the whole project. A task counts from the day it was created, so work added mid-sprint shows as a rise. The ideal line falls from the hours committed on the first day to zero on the last day (the deadline, for the whole project), and stays flat on weekends.
+- **Velocity** compares the hours committed to each sprint with the hours finished by the sprint's last day. The average covers finished sprints only.
+- **Health** is decided by rules: *off track* when the forecast finish is more than 7 days after the deadline; *at risk* when it is late at all, or when tasks are overdue or have nobody to do them; *on track* otherwise.
+- **Status reports** are written by the Reporting Agent (`server/src/ai/agents/reportingAgent.js`) when the manager asks for one. It is given the measured facts and the health, and only writes the wording: headline, summary, highlights, risks and next steps. Each report runs in the project's agent queue, so it appears under Agent runs and in the audit trail. Writing reports needs `LLM_API_KEY`; the charts do not.
+
 ## Deploying (Vercel + Render)
 
 The frontend runs on Vercel and the API on Render. `client/vercel.json` makes Vercel forward every `/api/*` request to the Render service. The browser then only ever talks to the Vercel domain, so the login cookie is first-party and works in every browser. The same file also serves `index.html` for app routes, so refreshing a page like `/projects/123` works.
@@ -244,6 +255,7 @@ npm test         # Run the scheduler, dependency engine and GitHub helper tests
 - `/api/invites` — Team invitation lookup and acceptance.
 - `/api/projects/:id/ai` — Planning, orchestration, approvals, audit, and work-item operations.
 - `/api/projects/:id/development` — Linked repositories, synced branches, commits and pull requests, sync and settings.
+- `/api/projects/:id/reports` — Progress, burndown and velocity (`GET`), and status reports from the Reporting Agent (`POST /reports/status`).
 - `/api/github` — GitHub connection (OAuth or token), repository list, and the webhook receiver.
 - `/api/health` — Basic server health check.
 
