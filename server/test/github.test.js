@@ -41,7 +41,10 @@ test('stored tokens round-trip and tampering is detected', () => {
   const stored = secrets.encryptSecret('ghp_example')
   assert.notEqual(stored, 'ghp_example')
   assert.equal(secrets.decryptSecret(stored), 'ghp_example')
-  const tampered = stored.slice(0, -1) + (stored.at(-1) === 'A' ? 'B' : 'A')
+  // Change the ciphertext's first character: the last one may only hold base64 padding bits, which
+  // decode to the same bytes.
+  const [iv, tag, data] = stored.split('.')
+  const tampered = [iv, tag, (data[0] === 'A' ? 'B' : 'A') + data.slice(1)].join('.')
   assert.equal(secrets.decryptSecret(tampered), null)
   assert.equal(secrets.decryptSecret('garbage'), null)
 })

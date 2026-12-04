@@ -41,7 +41,10 @@ async function findMember(req) {
   return member
 }
 
-/** Emails a fresh invite. When SMTP is not configured, the link is returned so the manager can share it. */
+/**
+ * Emails a fresh invite. When the email does not go out (SMTP not configured, or the mail server
+ * unreachable or refusing it), the link is returned so the manager can share it themselves.
+ */
 async function deliverInvite(member, manager) {
   const token = member.issueInvite()
   await member.save()
@@ -61,9 +64,9 @@ async function deliverInvite(member, manager) {
       expiresDays: INVITE_TTL_DAYS,
     })
   } catch (err) {
-    console.error('Failed to send invite email:', err.message)
+    console.error(`Failed to send invite email to ${member.email}:`, err.message)
   }
-  return { member: member.toPublic(), emailed, ...(!emailed && !env.isProduction && { inviteUrl: url }) }
+  return { member: member.toPublic(), emailed, ...(!emailed && { inviteUrl: url }) }
 }
 
 export async function listMembers(req, res) {

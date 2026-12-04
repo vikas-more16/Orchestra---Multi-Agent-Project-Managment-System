@@ -20,6 +20,7 @@ function parseOrigins(value) {
   return [...new Set(origins)]
 }
 const clientOrigins = parseOrigins(process.env.CLIENT_URL || 'http://localhost:5173')
+const smtpPort = Number(process.env.SMTP_PORT) || 587
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
@@ -32,7 +33,10 @@ export const env = {
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
   smtp: {
     host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 587,
+    port: smtpPort,
+    // TLS from the first byte on 465 (and 2465, which some providers offer where 465 is blocked);
+    // STARTTLS on the others. SMTP_SECURE=true|false overrides it.
+    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : [465, 2465].includes(smtpPort),
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
     from: process.env.MAIL_FROM || `Orchestra <${process.env.SMTP_USER}>`,

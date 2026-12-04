@@ -1,14 +1,34 @@
 import nodemailer from 'nodemailer'
 import { env } from '../config/env.js'
 
+/**
+ * Requests that send email (an invitation) wait for it, so a mail server that cannot be reached must
+ * fail in seconds, not after nodemailer's two-minute default: the proxy in front of the API gives up
+ * first and the browser sees a 502. Some hosts (Render's free plan) block SMTP ports 25, 465 and 587.
+ */
+const SEND_LIMIT_MS = 30_000
+
 const transport = env.smtp.host
   ? nodemailer.createTransport({
       host: env.smtp.host,
       port: env.smtp.port,
-      secure: env.smtp.port === 465,
+      secure: env.smtp.secure,
       auth: { user: env.smtp.user, pass: env.smtp.pass },
+      dnsTimeout: 10_000,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     })
   : null
+
+/** Sends one message, or throws once SEND_LIMIT_MS has passed, whatever stage it is stuck at. */
+function deliver(message) {
+  let timer
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`No answer from ${env.smtp.host}:${env.smtp.port} within ${SEND_LIMIT_MS / 1000}s`)), SEND_LIMIT_MS)
+  })
+  return Promise.race([transport.sendMail({ from: env.smtp.from, ...message }), limit]).finally(() => clearTimeout(timer))
+}
 
 export const emailEnabled = Boolean(transport)
 
@@ -45,8 +65,7 @@ export async function sendInviteEmail({ to, ...details }) {
     console.log(`\n[invite] To: ${to}\n[invite] ${subject}\n[invite] Link: ${details.url}\n`)
     return false
   }
-  await transport.sendMail({
-    from: env.smtp.from,
+  await deliver({
     to,
     subject,
     html: inviteHtml(details),
@@ -61,6 +80,6 @@ export async function sendEmail({ to, subject, html, text }) {
     console.log(`\n[email] To: ${to}\n[email] ${subject}\n${text}\n`)
     return false
   }
-  await transport.sendMail({ from: env.smtp.from, to, subject, html, text })
+  await deliver({ to, subject, html, text })
   return true
 }

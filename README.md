@@ -98,7 +98,7 @@ Update `.env` with your configuration:
 | `JWT_SECRET` | Secret used to sign session tokens | Yes |
 | `JWT_EXPIRES_IN` | Session duration, for example `7d` | No |
 | `FIREBASE_PROJECT_ID` | Firebase project ID used for Google authentication verification | Yes |
-| `SMTP_*` / `MAIL_FROM` | SMTP email settings for team invitations | No |
+| `SMTP_*` / `MAIL_FROM` | SMTP email settings for team invitations (`SMTP_SECURE` overrides the TLS mode the port implies) | No |
 | `LLM_BASE_URL` | OpenAI-compatible API base URL | For AI features |
 | `LLM_API_KEY` | LLM provider API key | For AI features |
 | `LLM_MODEL_PLANNER` | Model used for planning | No |
@@ -267,6 +267,7 @@ The frontend runs on Vercel and the API on Render. `client/vercel.json` makes Ve
 - Root directory: `server`. Build command: `npm install`. Start command: `npm start`.
 - Variables: everything from `server/.env.example`, with `NODE_ENV=production` and `CLIENT_URL=https://<your-app>.vercel.app`.
 - GitHub: set the OAuth App's callback URL to `https://<your-app>.vercel.app/api/github/callback`. For live updates set `GITHUB_WEBHOOK_URL=https://<your-service>.onrender.com/api/github/webhook`.
+- Email: Render's free plan blocks outbound SMTP on ports 25, 465 and 587, so Gmail and Office 365 cannot be reached from it. Use an SMTP provider that also listens on an unblocked port (Brevo or SendGrid on 2525, Resend on 2587), or a paid instance. Until email works, inviting someone shows the invitation link to copy and send yourself; the server log says `Failed to send invite email` with the reason.
 
 **Vercel (client)**
 
@@ -328,7 +329,7 @@ The tests cover dependency blocking, status rollups, scheduling, team assignment
 - To serve the API from a separate address, set `API_URL` in the client, set `CLIENT_URL` on the server to the app's URL (CORS), and set `GITHUB_CALLBACK_URL` to `<api url>/api/github/callback`.
 - Authentication uses an HTTP-only session cookie.
 - The server requires `MONGO_URI`, `JWT_SECRET`, and `FIREBASE_PROJECT_ID` at startup.
-- Email delivery is optional; without SMTP settings, invitation links are logged in the server console.
+- Email delivery is optional; without SMTP settings, invitation links are logged in the server console and shown to the manager. Sending gives up after 10 seconds without a connection (30 seconds in all), so an unreachable mail server cannot hold up a request.
 - AI features require a compatible LLM provider and valid API configuration.
 
 ## License
