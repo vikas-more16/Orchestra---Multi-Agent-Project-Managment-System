@@ -16,7 +16,7 @@ export const app = express()
 
 app.set('trust proxy', 1)
 app.use(helmet())
-app.use(cors({ origin: env.clientUrl, credentials: true }))
+app.use(cors({ origin: env.clientOrigins, credentials: true }))
 // Before express.json(): GitHub's signature is computed over the exact bytes it sent.
 app.post('/api/github/webhook', express.raw({ type: 'application/json', limit: '5mb' }), receiveWebhook)
 app.use(express.json({ limit: '100kb' }))

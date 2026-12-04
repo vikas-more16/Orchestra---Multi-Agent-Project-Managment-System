@@ -89,7 +89,7 @@ Update `.env` with your configuration:
 | `PORT` | API server port, normally `5000` | No |
 | `NODE_ENV` | Runtime environment | No |
 | `MONGO_URI` | MongoDB connection URI | Yes |
-| `CLIENT_URL` | Frontend origin for CORS | Yes for browser access |
+| `CLIENT_URL` | Frontend address for CORS, emails and redirects. Several may be listed, comma-separated; the first is used in links. A trailing `/` is ignored. | Yes for browser access |
 | `JWT_SECRET` | Secret used to sign session tokens | Yes |
 | `JWT_EXPIRES_IN` | Session duration, for example `7d` | No |
 | `FIREBASE_PROJECT_ID` | Firebase project ID used for Google authentication verification | Yes |
@@ -197,6 +197,25 @@ Put its Client ID and a generated client secret in `GITHUB_CLIENT_ID` and `GITHU
 - Optionally moves tasks along the board: a new branch, commit, or draft pull request moves a To Do task to In Progress, and an opened pull request moves it to In Review. Done is never automatic: after a merge the task shows "Ready to verify", and the manager confirms the acceptance criteria. Every move is recorded in the task history with the `github` agent.
 
 **Keeping in sync.** Orchestra syncs when the Development tab is opened (if the data is over a minute old), on **Sync now**, and every `GITHUB_SYNC_MINUTES` in the background. For instant updates, expose the server publicly (for example with ngrok) and set `GITHUB_WEBHOOK_URL`. Repositories linked afterwards get a webhook for push and pull request events, and its deliveries are verified with an HMAC signature.
+
+## Deploying (Vercel + Render)
+
+The frontend runs on Vercel and the API on Render. `client/vercel.json` makes Vercel forward every `/api/*` request to the Render service. The browser then only ever talks to the Vercel domain, so the login cookie is first-party and works in every browser. The same file also serves `index.html` for app routes, so refreshing a page like `/projects/123` works.
+
+**Render (server)**
+
+- Root directory: `server`. Build command: `npm install`. Start command: `npm start`.
+- Variables: everything from `server/.env.example`, with `NODE_ENV=production` and `CLIENT_URL=https://<your-app>.vercel.app`.
+- GitHub: set the OAuth App's callback URL to `https://<your-app>.vercel.app/api/github/callback`. For live updates set `GITHUB_WEBHOOK_URL=https://<your-service>.onrender.com/api/github/webhook`.
+
+**Vercel (client)**
+
+- Root directory: `client` (where `vercel.json` lives). Framework preset: Vite.
+- Variables: the four `FIREBASE_*` values. Leave `API_URL` **unset**, so requests go through the `/api` rewrite. Variables are read at build time, so redeploy after changing them.
+- If the Render URL changes, update the destination in `client/vercel.json`.
+- Firebase console → Authentication → Settings → Authorized domains: add `<your-app>.vercel.app`.
+
+Calling Render directly by setting `API_URL` also works for CORS, but browsers treat `vercel.app` and `onrender.com` as different sites. They then refuse the login cookie, so sign-in does not stick.
 
 ## Available Scripts
 
