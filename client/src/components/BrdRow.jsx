@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { api } from '../lib/api'
+import { api, apiUrl } from '../lib/api'
 import { BRD_ACCEPT, brdProblem, fileKind, formatBytes } from '../lib/files'
 
 /** Shows a project's BRD with download, and lets the manager upload or replace it. */
@@ -30,7 +30,7 @@ export function BrdRow({ project, onReplaced, onError }) {
       {project.brd ? (
         <>
           <span className="file-kind file-kind-sm">{fileKind(project.brd.name)}</span>
-          <a className="brd-link" href={`/api/projects/${project.id}/brd`} title={`Download ${project.brd.name}`}>
+          <a className="brd-link" href={apiUrl(`/projects/${project.id}/brd`)} title={`Download ${project.brd.name}`}>
             {project.brd.name}
           </a>
           <small>{formatBytes(project.brd.size)}</small>
