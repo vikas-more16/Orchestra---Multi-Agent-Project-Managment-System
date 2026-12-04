@@ -4,11 +4,29 @@ if (missing.length) {
   throw new Error(`Missing environment variables: ${missing.join(', ')}`)
 }
 
+/**
+ * CLIENT_URL is the frontend's address. It may list several, comma-separated (e.g. production and
+ * http://localhost:5173); the first is used in links and redirects. Each is reduced to its origin, so
+ * "https://app.vercel.app/" works: browsers compare CORS origins exactly, without a trailing slash.
+ */
+function parseOrigins(value) {
+  const origins = value.split(',').map((v) => v.trim()).filter(Boolean).map((v) => {
+    try {
+      return new URL(v).origin
+    } catch {
+      throw new Error(`CLIENT_URL contains an invalid URL: "${v}" (expected e.g. https://app.vercel.app)`)
+    }
+  })
+  return [...new Set(origins)]
+}
+const clientOrigins = parseOrigins(process.env.CLIENT_URL || 'http://localhost:5173')
+
 export const env = {
   port: Number(process.env.PORT) || 5000,
   isProduction: process.env.NODE_ENV === 'production',
   mongoUri: process.env.MONGO_URI,
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: clientOrigins[0],
+  clientOrigins,
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID,
@@ -24,8 +42,7 @@ export const env = {
     clientId: process.env.GITHUB_CLIENT_ID || '',
     clientSecret: process.env.GITHUB_CLIENT_SECRET || '',
     // Must match the OAuth App's "Authorization callback URL". Through the Vite proxy in development.
-    callbackUrl: process.env.GITHUB_CALLBACK_URL
-      || `${process.env.CLIENT_URL || 'http://localhost:5173'}/api/github/callback`,
+    callbackUrl: process.env.GITHUB_CALLBACK_URL || `${clientOrigins[0]}/api/github/callback`,
     // Public URL GitHub can reach (e.g. an ngrok tunnel) + /api/github/webhook. Empty: poll instead.
     webhookUrl: process.env.GITHUB_WEBHOOK_URL || '',
     // Minutes between background syncs of linked repositories (0 disables polling).

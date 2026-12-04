@@ -16,12 +16,14 @@ export const app = express()
 
 app.set('trust proxy', 1)
 app.use(helmet())
-app.use(cors({ origin: env.clientUrl, credentials: true }))
+app.use(cors({ origin: env.clientOrigins, credentials: true }))
 // Before express.json(): GitHub's signature is computed over the exact bytes it sent.
 app.post('/api/github/webhook', express.raw({ type: 'application/json', limit: '5mb' }), receiveWebhook)
 app.use(express.json({ limit: '100kb' }))
 app.use(cookieParser())
 
+// Opening the API's own address in a browser shows this instead of a 404.
+app.get('/', (_req, res) => res.json({ name: 'Orchestra API', status: 'ok', health: '/api/health', app: env.clientUrl }))
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 app.use('/api/auth', authRoutes)
 app.use('/api/team', teamRoutes)
