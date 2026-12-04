@@ -116,21 +116,23 @@ cp .env.example .env
 Add the Firebase web configuration and, if needed, where the backend API lives:
 
 ```dotenv
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
-VITE_FIREBASE_APP_ID=
+FIREBASE_API_KEY=
+FIREBASE_AUTH_DOMAIN=
+FIREBASE_PROJECT_ID=
+FIREBASE_APP_ID=
 
-VITE_API_URL=
+API_URL=
 API_PROXY_TARGET=http://localhost:5000
 ```
 
 | Variable | Description |
 |---|---|
-| `VITE_API_URL` | Base URL of the API server, without `/api`, e.g. `https://api.example.com`. Leave empty to call `/api` on the app's own origin. |
+| `API_URL` | Base URL of the API server, without `/api`, e.g. `https://api.example.com`. Leave empty to call `/api` on the app's own origin. |
 | `API_PROXY_TARGET` | Development only: where the Vite dev server forwards `/api` requests. Defaults to `http://localhost:5000`. |
 
-All API calls go through `client/src/lib/api.js`, which builds every URL from `VITE_API_URL`. Vite only exposes variables that start with `VITE_` to browser code. `API_PROXY_TARGET` is read by `vite.config.js` only, so it never ends up in the bundle.
+All API calls go through `client/src/lib/api.js`, which builds every URL from `API_URL`.
+
+Browser code can read a variable only if its name starts with a prefix listed in `envPrefix` in `client/vite.config.js` (`FIREBASE_`, `API_URL`). Add a new prefix there before using one. Those values are built into the public JavaScript bundle, so none of them may be a secret. The Firebase web config and the API address are public by design. `API_PROXY_TARGET` matches no prefix: only `vite.config.js` reads it, so it never reaches the bundle. On Vercel, set these in Project Settings → Environment Variables. They are read at build time, so redeploy after changing them.
 
 ## Installation and Running
 
@@ -240,7 +242,7 @@ The tests cover dependency blocking, status rollups, scheduling, team assignment
 ## Development Notes
 
 - In development, Vite proxies `/api` requests to the Express server (`API_PROXY_TARGET`, port `5000` by default).
-- To serve the API from a separate address, set `VITE_API_URL` in the client, set `CLIENT_URL` on the server to the app's URL (CORS), and set `GITHUB_CALLBACK_URL` to `<api url>/api/github/callback`.
+- To serve the API from a separate address, set `API_URL` in the client, set `CLIENT_URL` on the server to the app's URL (CORS), and set `GITHUB_CALLBACK_URL` to `<api url>/api/github/callback`.
 - Authentication uses an HTTP-only session cookie.
 - The server requires `MONGO_URI`, `JWT_SECRET`, and `FIREBASE_PROJECT_ID` at startup.
 - Email delivery is optional; without SMTP settings, invitation links are logged in the server console.
