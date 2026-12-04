@@ -3,9 +3,10 @@ import { TAB_BY_ID } from '../../lib/projectTabs'
 import ProjectAI from './ProjectAI'
 import ProjectBacklog from './ProjectBacklog'
 import ProjectBoard from './ProjectBoard'
+import ProjectDocs from './ProjectDocs'
 import ProjectSummary from './ProjectSummary'
 
-const VIEWS = { summary: ProjectSummary, ai: ProjectAI, board: ProjectBoard, backlog: ProjectBacklog }
+const VIEWS = { summary: ProjectSummary, ai: ProjectAI, board: ProjectBoard, backlog: ProjectBacklog, docs: ProjectDocs }
 
 function TabPlaceholder({ tab }) {
   return (
