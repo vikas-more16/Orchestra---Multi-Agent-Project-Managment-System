@@ -8,6 +8,7 @@ import { llmConfigured } from '../ai/llm.js'
 import { requestPlanning } from '../ai/orchestrator/index.js'
 import { AgentRun } from '../models/AgentRun.js'
 import { AuditLog } from '../models/AuditLog.js'
+import { MeetingNote } from '../models/MeetingNote.js'
 import { PendingAction } from '../models/PendingAction.js'
 import { ProjectMemory } from '../models/ProjectMemory.js'
 import { Sprint } from '../models/Sprint.js'
@@ -132,6 +133,7 @@ export async function deleteProject(req, res) {
     WorkItem.deleteMany({ project: project._id }), Sprint.deleteMany({ project: project._id }),
     ProjectMemory.deleteOne({ project: project._id }), AgentRun.deleteMany({ project: project._id }),
     AuditLog.deleteMany({ project: project._id }), PendingAction.deleteMany({ project: project._id }),
+    MeetingNote.deleteMany({ project: project._id }),
   ])
   res.json({ message: 'Project deleted' })
 }

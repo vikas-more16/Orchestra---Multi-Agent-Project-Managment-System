@@ -8,6 +8,7 @@ import teamRoutes from './routes/team.js'
 import projectRoutes from './routes/projects.js'
 import inviteRoutes from './routes/invites.js'
 import aiRoutes from './routes/ai.js'
+import intakeRoutes from './routes/intake.js'
 import { errorHandler, notFound } from './middleware/errorHandler.js'
 
 export const app = express()
@@ -24,6 +25,7 @@ app.use('/api/team', teamRoutes)
 app.use('/api/projects', projectRoutes)
 app.use('/api/projects/:id', aiRoutes)
 app.use('/api/invites', inviteRoutes)
+app.use('/api/intake', intakeRoutes)
 
 app.use(notFound)
 app.use(errorHandler)

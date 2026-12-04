@@ -70,6 +70,46 @@
 .doc-chip { padding: 3px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); font-size: 12px; color: var(--ink-2); }
 .doc-footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: #8b9491; }
 
+/* Meeting notes in the library */
+.docs-side-row { display: flex; align-items: center; justify-content: space-between; margin: 14px 4px 6px; }
+.docs-side-row .docs-side-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.docs-count { padding: 0 6px; border-radius: 8px; background: #e6e4dc; color: var(--ink-2); font-size: 10px; letter-spacing: 0; }
+.docs-new { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px; }
+.docs-notes { display: flex; flex-direction: column; gap: 4px; max-height: 380px; overflow-y: auto; }
+.docs-side-error { margin: 0 10px 6px; font-size: 12px; line-height: 1.5; color: var(--danger); }
+.doc-link-note { background: #e2efe9; color: #3f7a68; }
+.docs-open { color: var(--gold-dark); }
+.doc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.doc-actions button { display: inline-flex; align-items: center; gap: 6px; }
+
+/* A meeting note page */
+.meeting-text { white-space: pre-wrap; }
+.doc-section .meeting-actions { list-style: none; margin: 0; padding: 0; }
+.meeting-actions li { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid #e6e4dd; font-size: 14px; color: var(--ink-2); break-inside: avoid; }
+.meeting-actions label { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 1.5; color: var(--ink-2); cursor: pointer; }
+.meeting-actions input { flex: none; width: 15px; height: 15px; margin-top: 3px; accent-color: var(--gold-dark); }
+.meeting-actions li.done label span { text-decoration: line-through; color: var(--muted); }
+.meeting-owner { flex: none; padding: 1px 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+
+/* Meeting notes editor */
+.meeting-form .field { margin-bottom: 14px; }
+.meeting-form-row { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 12px; }
+.meeting-label { display: block; margin-bottom: 7px; color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: .3px; }
+.text-input.text-area { height: auto; padding: 10px 12px; font-family: inherit; line-height: 1.5; resize: vertical; }
+.meeting-people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.meeting-person { padding: 5px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper-2); font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.meeting-person:hover { border-color: #b8b7ae; }
+.meeting-person.on { border-color: var(--navy); background: var(--navy); color: #fff; font-weight: 700; }
+.meeting-action-rows { display: flex; flex-direction: column; gap: 6px; margin: 0 0 6px; padding: 0; list-style: none; }
+.meeting-action-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 170px 32px; align-items: center; gap: 6px; }
+.meeting-form .link-button { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (max-width: 600px) {
+  .meeting-form-row { grid-template-columns: 1fr; }
+  .meeting-action-rows li { grid-template-columns: minmax(0, 1fr) 32px; }
+  .meeting-action-rows li select { grid-row: 2; }
+}
+
 @media (max-width: 980px) {
   .docs { grid-template-columns: 1fr; }
   .docs-side { position: static; }

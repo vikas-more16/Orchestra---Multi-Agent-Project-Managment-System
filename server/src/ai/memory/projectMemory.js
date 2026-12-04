@@ -1,3 +1,4 @@
+import { MeetingNote } from '../../models/MeetingNote.js'
 import { Project } from '../../models/Project.js'
 import { ProjectMemory } from '../../models/ProjectMemory.js'
 import { Sprint } from '../../models/Sprint.js'
@@ -27,18 +28,19 @@ export async function getMemory(projectId) {
 export async function loadContext(projectId) {
   const project = await Project.findById(projectId)
   if (!project) throw new Error('Project not found')
-  const [memory, members, items, sprints] = await Promise.all([
+  const [memory, members, items, sprints, meetings] = await Promise.all([
     getMemory(projectId),
     TeamMember.find({ owner: project.owner, projects: project._id }).lean(),
     WorkItem.find({ project: projectId }).sort({ number: 1 }).lean(),
     Sprint.find({ project: projectId }).sort({ number: 1 }).lean(),
+    MeetingNote.find({ project: projectId }).sort({ date: -1, createdAt: -1 }).limit(5).lean(),
   ])
   const team = members.map((m) => ({
     ...m,
     status: m.status === 'pending' && m.inviteExpiresAt < new Date() ? 'expired' : m.status,
   }))
   const eligibleTeam = team.filter((m) => m.status === 'active' && m.availability !== 'unavailable')
-  return { project, memory, team, eligibleTeam, items, sprints }
+  return { project, memory, team, eligibleTeam, items, sprints, meetings }
 }
 
 // ---- Compact text digests used in prompts (small, so agents stay within token budgets) ----
@@ -76,6 +78,18 @@ export function userContextDigest(memory) {
   }
   for (const d of (memory.decisions ?? []).slice(-10)) lines.push(`- Decision: ${clip(d.text, 250)}`)
   return lines.length ? lines.join('\n') : '(none)'
+}
+
+/** The latest meeting notes from the Docs tab, newest first. */
+export function meetingsDigest(meetings = []) {
+  if (!meetings.length) return '(no meeting notes)'
+  return meetings.map((m) => {
+    const lines = [`- ${fmtDate(m.date)} ${m.kind} "${clip(m.title, 100)}"${m.attendees?.length ? ` with ${m.attendees.slice(0, 8).join(', ')}` : ''}`]
+    if (m.notes) lines.push(`  Notes: ${clip(m.notes.replace(/\s+/g, ' '), 350)}`)
+    for (const d of (m.decisions ?? []).slice(0, 6)) lines.push(`  Decision: ${clip(d, 200)}`)
+    for (const a of (m.actionItems ?? []).slice(0, 8)) lines.push(`  Action item${a.done ? ' (done)' : ''}: ${clip(a.text, 160)}${a.owner ? ` (owner: ${a.owner})` : ''}`)
+    return lines.join('\n')
+  }).join('\n')
 }
 
 export function teamDigest(team) {

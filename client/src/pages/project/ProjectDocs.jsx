@@ -1,15 +1,19 @@
-import { AlertTriangle, Download, FileText, ListChecks, Sparkles } from 'lucide-react'
+import { AlertTriangle, Download, FileText, ListChecks, NotebookPen, Pencil, Plus, Sparkles, StickyNote, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ConfirmModal } from '../../components/Modal'
 import { useWorkItems } from '../../hooks/useWorkItems'
 import { api } from '../../lib/api'
 import { fileKind, formatBytes } from '../../lib/files'
 import { fmtDate } from '../../lib/workItems'
+import { KIND, openActions, sortNotes, toDateInput } from '../../lib/meetings'
+import { MeetingNoteDoc, MeetingNoteEditor } from './MeetingNotes'
 import '../../styles/docs.css'
 
 /**
- * Docs tab: documents written from Project Memory and the planned work items. Nothing here calls
- * the LLM, so every document appears instantly and always matches the current plan.
+ * Docs tab: documents written from Project Memory and the planned work items, plus the team's own
+ * meeting notes. Nothing here calls the LLM, so every document appears instantly and always matches
+ * the current plan.
  */
 
 const DOCS = [
@@ -390,49 +394,133 @@ function NoDocs({ project }) {
   )
 }
 
-export default function ProjectDocs({ project }) {
+export default function ProjectDocs({ project, members = [] }) {
   const [params, setParams] = useSearchParams()
-  const docId = DOCS.some((d) => d.id === params.get('doc')) ? params.get('doc') : 'plan'
   const { data, error: itemsError } = useWorkItems(project.id)
   const [ai, setAi] = useState(null)
   const [aiError, setAiError] = useState('')
+  const [notes, setNotes] = useState(null)
+  const [notesError, setNotesError] = useState('')
+  const [editing, setEditing] = useState(null) // null, 'new' or the note being edited
+  const [deleting, setDeleting] = useState(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     api(`/projects/${project.id}/ai`)
       .then((s) => { if (!cancelled) setAi(s) })
       .catch((err) => { if (!cancelled) setAiError(err.message) })
+    // Notes failing to load must not hide the generated documents.
+    api(`/projects/${project.id}/meetings`)
+      .then((res) => { if (!cancelled) { setNotes(sortNotes(res.notes)); setNotesError('') } })
+      .catch((err) => { if (!cancelled) { setNotes([]); setNotesError(err.message) } })
     return () => { cancelled = true }
   }, [project.id])
 
   const error = itemsError || aiError
   if (error) return <div className="form-alert" role="alert">{error}</div>
-  if (!data || !ai) return <div className="panel-state"><span className="spinner" /> Loading documents…</div>
+  if (!data || !ai || !notes) return <div className="panel-state"><span className="spinner" /> Loading documents…</div>
 
   const { memory } = ai
+  const note = notes.find((n) => n.id === params.get('note'))
+  const docId = DOCS.some((d) => d.id === params.get('doc')) ? params.get('doc') : 'plan'
   const doc = DOCS.find((d) => d.id === docId)
   const hasContent = memory.brd.requirements.length > 0 || data.items.length > 0
   const updatedAt = docId === 'plan' ? memory.planning.lastPlannedAt ?? memory.brd.analyzedAt : memory.brd.analyzedAt
 
+  const openDoc = (id) => setParams((p) => { p.set('doc', id); p.delete('note'); return p })
+  const openNote = (id) => setParams((p) => { p.delete('doc'); p.set('note', id); return p })
+
   function download() {
     // The browser uses the page title as the PDF file name.
     const previous = document.title
-    document.title = `${project.name} - ${doc.title}`
+    document.title = `${project.name} - ${note ? note.title : doc.title}`
     window.addEventListener('afterprint', () => { document.title = previous }, { once: true })
     window.print()
+  }
+
+  async function saveNote(body) {
+    const res = editing === 'new'
+      ? await api(`/projects/${project.id}/meetings`, { method: 'POST', body })
+      : await api(`/projects/${project.id}/meetings/${editing.id}`, { method: 'PUT', body })
+    setNotes((list) => sortNotes([...list.filter((n) => n.id !== res.note.id), res.note]))
+    setEditing(null)
+    openNote(res.note.id)
+  }
+
+  async function toggleAction(index) {
+    const actionItems = note.actionItems.map((a, i) => (i === index ? { ...a, done: !a.done } : a))
+    const updated = { ...note, actionItems }
+    setNotes((list) => list.map((n) => (n.id === note.id ? updated : n)))
+    setBusy(true)
+    try {
+      const res = await api(`/projects/${project.id}/meetings/${note.id}`, {
+        method: 'PUT', body: { ...updated, date: toDateInput(note.date) },
+      })
+      setNotes((list) => list.map((n) => (n.id === res.note.id ? res.note : n)))
+      setNotesError('')
+    } catch (err) {
+      setNotes((list) => list.map((n) => (n.id === note.id ? note : n)))
+      setNotesError(err.message)
+    }
+    setBusy(false)
+  }
+
+  async function confirmDelete() {
+    setBusy(true)
+    try {
+      await api(`/projects/${project.id}/meetings/${deleting.id}`, { method: 'DELETE' })
+      setNotes((list) => list.filter((n) => n.id !== deleting.id))
+      if (note?.id === deleting.id) openDoc('plan')
+      setDeleting(null)
+      setNotesError('')
+    } catch (err) {
+      setNotesError(err.message)
+      setDeleting(null)
+    }
+    setBusy(false)
   }
 
   return (
     <div className="docs">
       <aside className="docs-side" aria-label="Documents">
         <p className="docs-side-title">Generated documents</p>
-        {DOCS.map((d) => (
-          <button key={d.id} type="button" className={`doc-link${d.id === docId ? ' active' : ''}`} aria-current={d.id === docId ? 'page' : undefined}
-            onClick={() => setParams((p) => { p.set('doc', d.id); return p })}>
-            <span className="doc-link-icon"><d.Icon size={16} /></span>
-            <span><strong>{d.title}</strong><small>{d.blurb}</small></span>
-          </button>
-        ))}
+        {DOCS.map((d) => {
+          const active = !note && d.id === docId
+          return (
+            <button key={d.id} type="button" className={`doc-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}
+              onClick={() => openDoc(d.id)}>
+              <span className="doc-link-icon"><d.Icon size={16} /></span>
+              <span><strong>{d.title}</strong><small>{d.blurb}</small></span>
+            </button>
+          )
+        })}
+
+        <div className="docs-side-row">
+          <p className="docs-side-title">Meeting notes {notes.length > 0 && <span className="docs-count">{notes.length}</span>}</p>
+          <button type="button" className="link-button docs-new" onClick={() => setEditing('new')}><Plus size={14} /> New</button>
+        </div>
+        {notesError && <p className="docs-side-error" role="alert">{notesError}</p>}
+        {notes.length === 0 && !notesError && (
+          <p className="docs-side-empty">Keep short notes of stand-ups, client calls and decisions. The Orchestrator reads them.</p>
+        )}
+        <div className="docs-notes">
+          {notes.map((n) => {
+            const open = openActions(n)
+            const Icon = n.kind === 'note' ? StickyNote : Users
+            return (
+              <button key={n.id} type="button" className={`doc-link${note?.id === n.id ? ' active' : ''}`} aria-current={note?.id === n.id ? 'page' : undefined}
+                onClick={() => openNote(n.id)}>
+                <span className="doc-link-icon doc-link-note"><Icon size={15} /></span>
+                <span>
+                  <strong>{n.title}</strong>
+                  <small>{fmtDate(n.date)} · {KIND[n.kind]?.label}{open > 0 && <> · <b className="docs-open">{open} open</b></>}</small>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
         <p className="docs-side-title">Source</p>
         {project.brd ? (
           <a className="doc-link" href={`/api/projects/${project.id}/brd`} title={`Download ${project.brd.name}`}>
@@ -440,11 +528,27 @@ export default function ProjectDocs({ project }) {
             <span><strong>{project.brd.name}</strong><small>Original BRD · {formatBytes(project.brd.size)}</small></span>
           </a>
         ) : <p className="docs-side-empty">No BRD uploaded yet.</p>}
-        <p className="docs-side-note"><Sparkles size={13} /> These documents are rebuilt automatically whenever the agents or the team change the plan.</p>
+        <p className="docs-side-note"><Sparkles size={13} /> Generated documents are rebuilt automatically whenever the agents or the team change the plan.</p>
       </aside>
 
       <div className="docs-main">
-        {!hasContent ? <NoDocs project={project} /> : (
+        {note ? (
+          <>
+            <div className="doc-toolbar">
+              <span className="doc-byline">
+                <NotebookPen size={14} /> Team notes · updated {ago(note.updatedAt)} · shared with the Orchestrator
+              </span>
+              <div className="doc-actions">
+                <button type="button" className="btn-secondary" onClick={() => setEditing(note)}><Pencil size={14} /> Edit</button>
+                <button type="button" className="btn-secondary" onClick={() => setDeleting(note)}><Trash2 size={14} /> Delete</button>
+                <button type="button" className="btn-primary doc-download" onClick={download}><Download size={15} /> Download PDF</button>
+              </div>
+            </div>
+            <article className="doc-paper">
+              <MeetingNoteDoc note={note} project={project} onToggle={toggleAction} busy={busy} />
+            </article>
+          </>
+        ) : !hasContent ? <NoDocs project={project} /> : (
           <>
             <div className="doc-toolbar">
               <span className="doc-byline">
@@ -460,6 +564,14 @@ export default function ProjectDocs({ project }) {
           </>
         )}
       </div>
+
+      {editing && (
+        <MeetingNoteEditor note={editing === 'new' ? null : editing} members={members} onSave={saveNote} onClose={() => setEditing(null)} />
+      )}
+      {deleting && (
+        <ConfirmModal title="Delete these notes?" message={`“${deleting.title}” will be removed for everyone on the project.`}
+          confirmLabel="Delete notes" danger busy={busy} onConfirm={confirmDelete} onClose={() => setDeleting(null)} />
+      )}
     </div>
   )
 }

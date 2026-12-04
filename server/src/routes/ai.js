@@ -2,6 +2,8 @@ import { Router } from 'express'
 import {
   getAiState, listAudit, loadOwnedProject, postApproval, postClarification, sendPrompt, startPlanning, updateSettings,
 } from '../controllers/aiController.js'
+import { createRequest, disableLink, enableLink, listRequests } from '../controllers/formController.js'
+import { createMeeting, deleteMeeting, listMeetings, updateMeeting } from '../controllers/meetingController.js'
 import { getWorkItem, listWorkItems, patchStatus } from '../controllers/workItemController.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -20,5 +22,15 @@ router.get('/ai/audit', listAudit)
 router.get('/work-items', listWorkItems)
 router.get('/work-items/:key', getWorkItem)
 router.patch('/work-items/:key/status', patchStatus)
+
+router.get('/forms', listRequests)
+router.post('/forms', createRequest)
+router.post('/forms/link', enableLink)
+router.delete('/forms/link', disableLink)
+
+router.get('/meetings', listMeetings)
+router.post('/meetings', createMeeting)
+router.put('/meetings/:noteId', updateMeeting)
+router.delete('/meetings/:noteId', deleteMeeting)
 
 export default router

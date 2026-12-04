@@ -11,6 +11,13 @@ const projectSchema = new mongoose.Schema(
     model: { type: String, enum: PROJECT_MODEL_IDS },
     // Counter for work item keys (MBP-1, MBP-2, ...).
     workItemSeq: { type: Number, default: 0 },
+    // Counter for client request numbers (#1, #2, ...).
+    formSeq: { type: Number, default: 0 },
+    // Public client request page at /request/<token>. The link only allows submitting requests.
+    intake: {
+      token: String,
+      enabled: { type: Boolean, default: false },
+    },
     // Ordered list of visible tabs; empty means "never customised", which shows every tab.
     tabs: { type: [{ type: String, enum: PROJECT_TABS }], default: undefined },
     brd: {
@@ -25,6 +32,7 @@ const projectSchema = new mongoose.Schema(
 )
 
 projectSchema.index({ owner: 1, key: 1 }, { unique: true })
+projectSchema.index({ 'intake.token': 1 }, { unique: true, sparse: true })
 
 projectSchema.methods.toPublic = function toPublic() {
   return {

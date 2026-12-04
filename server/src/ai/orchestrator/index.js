@@ -8,6 +8,7 @@ import { getMemory, loadContext } from '../memory/projectMemory.js'
 import { applyProposal, planProject } from './plan.js'
 import { policyFor, propose } from './policy.js'
 import { reconcile } from './reconcile.js'
+import { declineRequestsInProposal } from './requests.js'
 import { enqueue, recoverStaleRuns, startRun } from './runs.js'
 
 /**
@@ -144,7 +145,7 @@ export function updateStatus(projectId, key, { status, acceptanceVerified }) {
 
 // ---------------- Conversation ----------------
 
-function stateFacts(context) {
+export function stateFacts(context) {
   const tasks = context.items.filter((i) => i.type === 'task')
   const by = (s) => tasks.filter((t) => t.status === s).length
   const blocked = tasks.filter((t) => t.blockedBy.length && t.status !== 'done')
@@ -310,7 +311,11 @@ export async function decideApproval(projectId, actionId, decision) {
     agent: 'manager', action: decision === 'approve' ? 'approve' : 'reject', entityType: 'PendingAction', entityId: pending._id,
     decision: `${decision === 'approve' ? 'Approved' : 'Rejected'}: ${pending.title}`, reason: pending.reason,
   })
-  if (decision !== 'approve') return pending
+  if (decision !== 'approve') {
+    // A rejected plan also declines the client requests it would have delivered.
+    if (pending.action === 'apply_plan') declineRequestsInProposal(projectId, pending.payload?.proposal)
+    return pending
+  }
 
   const { payload } = pending
   runJob(projectId, { agent: 'orchestrator', action: `apply_${pending.action}`, trigger: 'APPROVAL_DECIDED' }, async (runCtx) => {
