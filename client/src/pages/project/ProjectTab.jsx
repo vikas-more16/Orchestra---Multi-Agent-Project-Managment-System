@@ -5,8 +5,11 @@ import ProjectBacklog from './ProjectBacklog'
 import ProjectBoard from './ProjectBoard'
 import ProjectDocs from './ProjectDocs'
 import ProjectSummary from './ProjectSummary'
+import ProjectTimeline from './ProjectTimeline'
 
-const VIEWS = { summary: ProjectSummary, ai: ProjectAI, board: ProjectBoard, backlog: ProjectBacklog, docs: ProjectDocs }
+const VIEWS = {
+  summary: ProjectSummary, ai: ProjectAI, board: ProjectBoard, backlog: ProjectBacklog, docs: ProjectDocs, timeline: ProjectTimeline,
+}
 
 function TabPlaceholder({ tab }) {
   return (
