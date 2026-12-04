@@ -1,4 +1,4 @@
-import { AlertTriangle, Bot, CheckCircle2, ChevronDown, ChevronRight, CircleDashed, Send, Sparkles, XCircle } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Bot, CheckCircle2, ChevronDown, ChevronRight, CircleDashed, Info, Send, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../lib/api'
@@ -117,6 +117,66 @@ function Chat({ state, projectId, onSent }) {
   )
 }
 
+const SEVERITY = {
+  high: { label: 'High', Icon: AlertTriangle, tone: 'critical' },
+  medium: { label: 'Medium', Icon: AlertCircle, tone: 'warning' },
+  low: { label: 'Low', Icon: Info, tone: 'neutral' },
+}
+const n = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+const names = (epics) => epics.map((e) => `“${e.name}”`).join(', ')
+
+function reviewVerdict({ remaining, revised = [], criticError }) {
+  if (remaining.high) return { tone: 'critical', Icon: AlertTriangle, text: `${n(remaining.high, 'serious problem')} left to check` }
+  if (remaining.total) return { tone: 'warning', Icon: AlertCircle, text: `${n(remaining.total, 'note')} to check` }
+  // Without the Critic Agent, a clean result only means the rule checks passed.
+  if (criticError) return { tone: 'neutral', Icon: Info, text: 'Rule checks passed; no AI review' }
+  if (revised.length) return { tone: 'good', Icon: ShieldCheck, text: 'All problems found were fixed' }
+  return { tone: 'good', Icon: ShieldCheck, text: 'No problems found' }
+}
+
+/** What the Critic Agent found in a plan, what the Planning Agent changed, and what is left to check. */
+function PlanReview({ review }) {
+  const { found, remaining, revised = [], kept = [], issues = [], criticError, summary } = review
+  const verdict = reviewVerdict(review)
+  const process = [
+    criticError ? 'The Critic Agent was unavailable, so only the rule checks reviewed this plan.'
+      : found.total ? `The Critic Agent found ${n(found.total, 'issue')} in the first draft${found.high ? ` (${found.high} high)` : ''}.`
+        : 'The Critic Agent reviewed the plan and found nothing to fix.',
+    criticError && found.total > 0 && `They found ${n(found.total, 'issue')}${found.high ? ` (${found.high} high)` : ''}.`,
+    revised.length > 0 && `The Planning Agent revised ${names(revised)}.`,
+    kept.length > 0 && `${names(kept)} kept as first planned: ${kept[0].reason}`,
+  ].filter(Boolean).join(' ')
+  return (
+    <div className="review">
+      <div className={`review-verdict rv-${verdict.tone}`}><verdict.Icon size={15} aria-hidden="true" />{verdict.text}</div>
+      <p className="review-process">{process}</p>
+      {criticError && <small className="review-error">Error: {criticError}</small>}
+      {summary && <p className="review-summary">{summary}</p>}
+      {issues.length > 0 && (
+        <details className="review-issues">
+          <summary>{issues.length < remaining.total ? `Show the first ${issues.length} of ${remaining.total}` : `Show ${n(issues.length, 'issue')}`}</summary>
+          <ul>
+            {issues.map((issue, i) => {
+              const sev = SEVERITY[issue.severity] ?? SEVERITY.medium
+              return (
+                <li key={i}>
+                  <span className={`review-sev rv-${sev.tone}`}><sev.Icon size={12} aria-hidden="true" />{sev.label}</span>
+                  <div>
+                    <span className="review-where">{[issue.epicName, issue.target].filter(Boolean).join(' · ') || 'Whole plan'}</span>
+                    <p>{issue.problem}</p>
+                    {issue.suggestion && <small>Fix: {issue.suggestion}</small>}
+                  </div>
+                  <span className="review-source">{issue.source === 'rules' ? 'Rule check' : 'Critic Agent'}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
 function Approvals({ pending, projectId, onDone }) {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
@@ -141,6 +201,7 @@ function Approvals({ pending, projectId, onDone }) {
           {p.summary && <p>{p.summary}</p>}
           {p.payload?.epics && <ul>{p.payload.epics.map((e) => <li key={e.name}>{e.name} · {e.stories} stories, {e.tasks} tasks</li>)}</ul>}
           {p.reason && <small>Why: {p.reason}</small>}
+          {p.payload?.review && <PlanReview review={p.payload.review} />}
           <div className="approval-actions">
             <button type="button" className="btn-secondary" disabled={busy === p._id} onClick={() => decide(p._id, 'reject')}>Reject</button>
             <button type="button" className="btn-primary" disabled={busy === p._id} onClick={() => decide(p._id, 'approve')}>Approve</button>
@@ -254,6 +315,12 @@ function Overview({ state, project, onChange }) {
         <div className="ai-side">
           <Clarifications items={state.memory.clarifications} projectId={project.id} onDone={onChange} />
           <Approvals pending={state.pending} projectId={project.id} onDone={onChange} />
+          {planning.lastReview && !state.pending.some((p) => p.payload?.review) && (
+            <section className="card">
+              <h2>Plan review <span className="muted review-when">{ago(planning.lastReview.reviewedAt)}</span></h2>
+              <PlanReview review={planning.lastReview} />
+            </section>
+          )}
           <section className="card">
             <h2>Agent runs</h2>
             <RunList runs={state.runs} />

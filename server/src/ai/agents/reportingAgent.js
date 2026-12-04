@@ -6,6 +6,7 @@ import { meetingsDigest, projectDigest, teamDigest, userContextDigest } from '..
  * every number and the project health come from the metrics engine, and it is told to stay within them.
  */
 
+const MODELS = { writeStatusReport: { tier: 'fast', reasoning: 'low', maxTokens: 3000 } }
 const HEALTH_LABEL = { on_track: 'On track', at_risk: 'At risk', off_track: 'Off track' }
 
 const reportSchema = obj({
@@ -21,9 +22,7 @@ const cleanList = (items) => (Array.isArray(items) ? items : []).map((t) => clea
 
 export async function writeStatusReport(ctx, { context, facts, metrics, health }) {
   const { data, usage } = await chatJSON({
-    tier: 'fast',
-    reasoning: 'low',
-    maxTokens: 3000,
+    ...MODELS.writeStatusReport,
     schemaName: 'status_report',
     schema: reportSchema,
     system: 'You are the Reporting Agent of an AI project-management system. Write a concise status report for the project manager and stakeholders. '
@@ -65,4 +64,7 @@ export const reportingAgent = {
   label: 'Reporting Agent',
   description: 'Writes status reports from the measured progress, velocity, schedule and risks.',
   skills: { writeStatusReport },
+  uses: [{ skill: 'writeStatusReport', label: 'Words a status report from the measured progress and health', ...MODELS.writeStatusReport }],
+  triggers: ['You press “Write status report” on the Reports tab'],
+  settingsNote: 'Nothing to set: it writes a report only when you ask for one.',
 }

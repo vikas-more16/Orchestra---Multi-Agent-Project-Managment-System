@@ -23,6 +23,12 @@ export async function loadOwnedProject(req, _res, next) {
   next()
 }
 
+/** A plan waiting for approval, without the full breakdown: its epics and the Critic Agent's review. */
+const planSummary = ({ proposal, review }) => ({
+  epics: proposal.epics.map((e) => ({ name: e.name, stories: e.stories.length, tasks: e.stories.reduce((n, s) => n + s.tasks.length, 0) })),
+  review: review ?? null,
+})
+
 export async function getAiState(req, res) {
   const projectId = req.project._id
   const [memory, runs, pending] = await Promise.all([
@@ -36,7 +42,7 @@ export async function getAiState(req, res) {
     agents: listAgents(),
     busy: runs.some((r) => r.status === 'running' || r.status === 'queued'),
     runs,
-    pending: pending.map(({ payload, ...p }) => ({ ...p, payload: payload?.proposal ? { epics: payload.proposal.epics.map((e) => ({ name: e.name, stories: e.stories.length, tasks: e.stories.reduce((n, s) => n + s.tasks.length, 0) })) } : payload })),
+    pending: pending.map(({ payload, ...p }) => ({ ...p, payload: payload?.proposal ? planSummary(payload) : payload })),
     memory: {
       info: memory.info,
       brd: {

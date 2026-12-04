@@ -10,7 +10,7 @@ const NAV = [
   { to: '/dashboard', label: 'For you', Icon: House },
   { to: '/projects', label: 'Projects', Icon: FolderKanban },
   { to: '/team', label: 'Team', Icon: Users },
-  { label: 'Agents', Icon: Bot },
+  { to: '/agents', label: 'Agents', Icon: Bot },
 ]
 
 /** Small coloured square with the project key, like Jira's space avatar. */

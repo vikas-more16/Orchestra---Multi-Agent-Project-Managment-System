@@ -1,9 +1,17 @@
-import { AI_ACTIONS } from '../../config/constants.js'
+import { AGENT_SETTINGS, AI_ACTIONS } from '../../config/constants.js'
 import { PendingAction } from '../../models/PendingAction.js'
 import { audit } from '../audit.js'
 
 /** 'auto' or 'approval' for an action, honouring the manager's per-project settings. */
 export const policyFor = (memory, action) => memory.approvals?.[action] ?? AI_ACTIONS[action]?.default ?? 'approval'
+
+/** Whether an agent switch (AGENT_SETTINGS) is on for a project. A switch that requires another is off with it. */
+export function settingFor(memory, key) {
+  const def = AGENT_SETTINGS[key]
+  if (!def) return false
+  if (def.requires && !settingFor(memory, def.requires)) return false
+  return memory.agentSettings?.[key] ?? def.default
+}
 
 /** Parks an impactful change for the manager. Identical pending proposals are not duplicated. */
 export async function propose(projectId, { action, title, summary, reason, payload, proposedBy, dedupeKey }) {

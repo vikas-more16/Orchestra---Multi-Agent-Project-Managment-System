@@ -8,7 +8,8 @@ Orchestra is an AI-assisted project planning and workflow platform built as a fu
 - **Project management** — Create, view, update, and delete projects.
 - **BRD handling** — Upload and replace BRD documents, with text extraction and project context generation.
 - **AI planning** — Generate epics, stories, tasks, estimates, dependencies, and schedules from requirements.
-- **Multi-agent orchestration** — Coordinate planning, reconciliation, audit, notification, and project-memory agents.
+- **Plan review** — The Critic Agent checks every plan for missed requirements, missing dependencies and unrealistic estimates, and the Planning Agent fixes what it finds before the plan reaches you.
+- **Multi-agent orchestration** — An Orchestrator routes project events to specialised agents (Planning, Critic, Reporting) that share one Project Memory; deterministic engines do the scheduling, assignment and metrics.
 - **Team management** — Invite members, assign roles and skills, and track team capacity.
 - **Automatic assignment** — Match tasks to exact roles or compatible roles and mark unavailable work for manual assignment.
 - **Scheduling** — Calculate task dates, sprint allocations, dependencies, blocked work, and deadline risks.
@@ -16,6 +17,7 @@ Orchestra is an AI-assisted project planning and workflow platform built as a fu
 - **GitHub integration** — Connect a GitHub account, link repositories, and see branches, commits, and pull requests on the tasks they belong to.
 - **Reports** — Sprint and project burndown, velocity, and status reports written by the Reporting Agent.
 - **Members** — Each person's tasks, workload across projects, and pace, with who is free, overloaded, or needs support.
+- **Agents page** — Every agent and automation with its models, triggers and activity, and the settings that control them, for one project or all at once.
 - **Audit trail** — Record agent actions and approval decisions for review.
 
 ## Tech Stack
@@ -200,6 +202,25 @@ Put its Client ID and a generated client secret in `GITHUB_CLIENT_ID` and `GITHU
 
 **Keeping in sync.** Orchestra syncs when the Development tab is opened (if the data is over a minute old), on **Sync now**, and every `GITHUB_SYNC_MINUTES` in the background. For instant updates, expose the server publicly (for example with ngrok) and set `GITHUB_WEBHOOK_URL`. Repositories linked afterwards get a webhook for push and pull request events, and its deliveries are verified with an HMAC signature.
 
+## Agents page
+
+**Agents** in the sidebar lists the four AI agents (Orchestrator, Planning, Critic, Reporting) and the two automations that act on projects without an LLM (the scheduling engine and GitHub sync).
+
+- **Connection.** The LLM provider, the planner and fast models, and the rate limit, as set in `server/.env`. The API key is never shown.
+- **Each agent** shows what it does and with which model and reasoning effort, when it runs, and its activity over the last 30 days across your projects: runs, failures, audit-trail decisions, LLM calls and tokens. The model for each skill is defined once in the agent's file and used for both the LLM call and this page, so the page always shows what actually runs. The Critic Agent works inside the Planning Agent's runs, so its LLM use is counted there.
+- **Settings** apply to one project or to all of them. They are the approval switches each agent checks (the same ones as on a project's AI tab), the Critic Agent's switches (review plans; send epics back for revision), and whether GitHub activity moves tasks on the board. Every change is recorded in each project's audit trail.
+
+## Critic Agent
+
+Every plan the Planning Agent makes is reviewed before the manager sees it or it is written to the backlog.
+
+1. **Rule checks** (`server/src/ai/engine/planCheck.js`, deterministic and unit-tested) find the structural problems: a requirement no epic covers, a requirement an epic lists but no story delivers, empty epics or stories, tasks without acceptance criteria, tasks over 40 hours, duplicate tasks, and tasks that depend on each other in a loop.
+2. **The Critic Agent** (`server/src/ai/agents/criticAgent.js`) reviews what needs judgment: work a requirement needs that nobody plans, missing or false dependencies, unrealistic estimates, untestable acceptance criteria, unsuitable roles, and non-functional requirements the plan ignores. It is given the rule findings so it does not repeat them, and it places each uncovered requirement in the epic it belongs to.
+3. **One revision round** (`server/src/ai/orchestrator/critique.js`). Epics with high or medium issues go back to the Planning Agent with the problems to fix; low issues are only shown. A revision that fails, comes back empty, or delivers fewer requirements than the original is discarded, and the original epic is kept.
+4. **A final check** of the revised plan records what remains. The review is shown with the plan in Pending approvals, or as *Plan review* on the AI tab once the plan is applied, and both agents' decisions are in the audit trail.
+
+Both steps can be switched off per project on the Agents page: without the review, plans go on as drafted; without revisions, the Critic Agent only reports. The review never blocks planning: if the Critic Agent is unavailable, the rule checks still run and the review says so. A review adds two LLM calls, plus one per revised epic (at most six), so planning takes a little longer.
+
 ## Reports tab
 
 The Reports tab measures the plan as the team works through it. Every number comes from `server/src/ai/engine/metrics.js`, which is deterministic and unit-tested. The LLM never computes a number.
@@ -253,7 +274,7 @@ npm run preview  # Preview the production build
 ```bash
 npm run dev      # Start the API with Node watch mode
 npm start        # Start the API
-npm test         # Run the scheduler, dependency engine and GitHub helper tests
+npm test         # Run the engine, plan review, metrics, members and GitHub helper tests
 ```
 
 ## Core API Areas
@@ -266,6 +287,7 @@ npm test         # Run the scheduler, dependency engine and GitHub helper tests
 - `/api/projects/:id/development` — Linked repositories, synced branches, commits and pull requests, sync and settings.
 - `/api/projects/:id/reports` — Progress, burndown and velocity (`GET`), and status reports from the Reporting Agent (`POST /reports/status`).
 - `/api/projects/:id/members` — Each member's tasks, workload, and delivery, plus tasks by role and tasks without an owner.
+- `/api/agents` — Every agent's configuration and 30-day activity (`GET`), and agent settings for one or more projects (`PUT /agents/settings`).
 - `/api/github` — GitHub connection (OAuth or token), repository list, and the webhook receiver.
 - `/api/health` — Basic server health check.
 

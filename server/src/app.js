@@ -8,6 +8,7 @@ import teamRoutes from './routes/team.js'
 import projectRoutes from './routes/projects.js'
 import inviteRoutes from './routes/invites.js'
 import aiRoutes from './routes/ai.js'
+import agentsRoutes from './routes/agents.js'
 import githubRoutes from './routes/github.js'
 import { receiveWebhook } from './controllers/githubController.js'
 import intakeRoutes from './routes/intake.js'
@@ -30,6 +31,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/team', teamRoutes)
 app.use('/api/projects', projectRoutes)
 app.use('/api/projects/:id', aiRoutes)
+app.use('/api/agents', agentsRoutes)
 app.use('/api/github', githubRoutes)
 app.use('/api/invites', inviteRoutes)
 app.use('/api/intake', intakeRoutes)

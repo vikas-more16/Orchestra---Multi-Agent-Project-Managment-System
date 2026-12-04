@@ -6,12 +6,21 @@ import { getAgent } from '../agents/registry.js'
 import { audit } from '../audit.js'
 import { loadBrdText } from '../brdText.js'
 import { loadContext } from '../memory/projectMemory.js'
-import { policyFor, propose } from './policy.js'
+import { MAX_REVISIONS, critiquePlan } from './critique.js'
+import { policyFor, propose, settingFor } from './policy.js'
 import { requirementsAwaitingApproval } from './requests.js'
 
 const PLANNABLE = new Set(['functional', 'business_rule', 'dependency'])
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(n) || lo)))
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/** One clause for the run summary, e.g. "the Critic Agent found 4 issue(s), 2 epic(s) revised, 1 remains". */
+function reviewSentence({ criticError, found, revised, remaining }) {
+  if (criticError && !found.total) return 'the Critic Agent was unavailable'
+  const parts = [`${criticError ? 'rule checks' : 'the Critic Agent'} found ${found.total ? `${found.total} issue(s)` : 'no issues'}`]
+  if (revised.length) parts.push(`${revised.length} epic(s) revised`, `${remaining.total} remain${remaining.total === 1 ? 's' : ''}`)
+  return parts.join(', ')
+}
 
 /** Requirements no existing work item references yet: what still needs planning. */
 export function uncoveredRequirements(memory, items) {
@@ -81,6 +90,53 @@ function sanitizeDecomposition(decomposition, knownIds) {
   }))
   for (const s of stories) for (const t of s.tasks) t.dependsOn = t.dependsOn.filter((d) => refs.has(d) && d !== t.ref)
   return stories
+}
+
+/**
+ * The Critic Agent reviews the plan and the Planning Agent revises the epics it finds real problems in.
+ * Returns the plan to use and the review for the manager.
+ */
+async function reviewProposal(runCtx, { proposal, requirements, context, knownIds }) {
+  const critic = getAgent('critic')
+  const planner = getAgent('planning')
+  const result = await critiquePlan({
+    proposal,
+    requirements,
+    maxRevisions: settingFor(context.memory, 'plan_revision') ? MAX_REVISIONS : 0,
+    step: (message) => runCtx.step(message),
+    review: (plan, ruleIssues) => critic.skills.reviewPlan(runCtx, { proposal: plan, requirements, context, ruleIssues }),
+    revise: async (epic, issues) => sanitizeDecomposition(
+      await planner.skills.reviseEpic(runCtx, { epic, context, previous: epic.stories, issues }), knownIds,
+    ),
+  })
+  const { review } = result
+  const { found, remaining, revised, kept } = review
+  const issues = (n, high) => `${n} issue(s)${high ? ` (${high} high)` : ''}`
+  await audit(context.project._id, {
+    agent: 'critic', action: 'review_plan', run: runCtx.run._id,
+    inputContext: `${proposal.epics.length} epic(s) covering ${requirements.length} requirement(s)`,
+    decision: revised.length
+      ? `Found ${issues(found.total, found.high)}; ${revised.length} epic(s) revised; ${issues(remaining.total, remaining.high)} remain`
+      : `Found ${issues(found.total, found.high)}`,
+    reason: review.criticError
+      ? `The Critic Agent could not review the plan (${review.criticError}); only the rule checks ran.`
+      : review.summary || 'Every plan is reviewed before it reaches the backlog.',
+    entityType: 'ProjectMemory', entityId: context.memory._id,
+    newState: { issues: remaining.total, high: remaining.high },
+  })
+  if (revised.length || kept.length) {
+    await audit(context.project._id, {
+      agent: 'planning', action: 'revise_plan', run: runCtx.run._id,
+      inputContext: `${revised.reduce((n, e) => n + e.issues, 0) + kept.length} problem(s) sent back by the Critic Agent`,
+      decision: [
+        revised.length && `Revised ${revised.map((e) => `"${e.name}"`).join(', ')}`,
+        kept.length && `kept ${kept.map((e) => `"${e.name}"`).join(', ')} as planned`,
+      ].filter(Boolean).join('; '),
+      reason: kept.length ? kept.map((e) => `${e.name}: ${e.reason}`).join(' ') : 'Fixing the problems the Critic Agent found.',
+      entityType: 'ProjectMemory', entityId: context.memory._id,
+    })
+  }
+  return result
 }
 
 /** Writes a validated proposal (epics with stories/tasks/subtasks) to the database. */
@@ -221,12 +277,22 @@ export async function planProject(projectId, runCtx) {
   }
   await context.memory.save()
 
-  const proposal = { epics: [] }
+  const draft = { epics: [] }
   for (const [i, epic] of epics.entries()) {
     await runCtx.step(`Breaking down epic ${i + 1} of ${epics.length}: ${epic.name}`)
     const decomposition = await agent.skills.decomposeEpic(runCtx, { epic, context })
-    proposal.epics.push({ ...epic, stories: sanitizeDecomposition(decomposition, knownIds) })
+    draft.epics.push({ ...epic, stories: sanitizeDecomposition(decomposition, knownIds) })
   }
+
+  // The manager can switch the Critic Agent off on the Agents page; plans then go on as drafted.
+  const { proposal, review } = draft.epics.length && settingFor(context.memory, 'plan_review')
+    ? await reviewProposal(runCtx, { proposal: draft, requirements: todo, context, knownIds })
+    : { proposal: draft, review: null }
+  if (review) {
+    context.memory.planning.lastReview = review
+    context.memory.markModified('planning.lastReview')
+  }
+  const reviewNote = review ? `; ${reviewSentence(review)}` : ''
 
   const taskCount = proposal.epics.reduce((n, e) => n + e.stories.reduce((m, s) => m + s.tasks.length, 0), 0)
   const action = context.items.length ? 'change_scope' : 'create_work_items'
@@ -236,11 +302,11 @@ export async function planProject(projectId, runCtx) {
       title: `Add ${proposal.epics.length} epic(s) with ${taskCount} tasks to the backlog`,
       summary: proposal.epics.map((e) => `${e.name} (${e.stories.length} stories)`).join('; '),
       reason: `${todo.length} requirement(s) are not covered by the current backlog.`,
-      payload: { proposal },
+      payload: { proposal, review },
     })
     context.memory.planning.status = 'planned'
     await context.memory.save()
-    return { status: 'succeeded', summary: `Plan ready: ${proposal.epics.length} epic(s), ${taskCount} tasks, waiting for your approval.`, changed: false }
+    return { status: 'succeeded', summary: `Plan ready: ${proposal.epics.length} epic(s), ${taskCount} tasks, waiting for your approval${reviewNote}.`, changed: false }
   }
 
   await runCtx.step('Writing the plan to Project Memory')
@@ -248,5 +314,5 @@ export async function planProject(projectId, runCtx) {
   context.memory.planning.status = 'planned'
   context.memory.planning.lastPlannedAt = new Date()
   await context.memory.save()
-  return { status: 'succeeded', summary: `Created ${proposal.epics.length} epic(s), ${taskCount} tasks (${created} work items in total).`, changed: true }
+  return { status: 'succeeded', summary: `Created ${proposal.epics.length} epic(s), ${taskCount} tasks (${created} work items in total)${reviewNote}.`, changed: true }
 }
