@@ -27,21 +27,22 @@ const ACTIVE_STATUSES = new Set(['in_progress', 'in_review', 'done'])
  */
 function runJob(projectId, { agent, action, trigger, dedupeKey }, work) {
   return enqueue(projectId, dedupeKey, async () => {
-    const runCtx = await startRun(projectId, { agent, action, trigger })
+    let runCtx
     try {
+      runCtx = await startRun(projectId, { agent, action, trigger })
       const { status = 'succeeded', summary } = (await work(runCtx)) ?? {}
       await runCtx.finish(status, summary)
     } catch (err) {
       console.error(`[orchestrator] ${action} failed for project ${projectId}:`, err)
-      await runCtx.fail(err)
+      if (runCtx) await runCtx.fail(err).catch(() => {})
       const memory = await getMemory(projectId)
       if (memory.planning.status === 'running') {
         memory.planning.status = 'failed'
         await memory.save()
       }
-      await audit(projectId, { agent, action: `${action}_failed`, run: runCtx.run._id, decision: 'Run failed', reason: err.message })
+      await audit(projectId, { agent, action: `${action}_failed`, run: runCtx?.run?._id, decision: 'Run failed', reason: err.message })
     }
-    return runCtx.run
+    return runCtx?.run ?? null
   }).catch((err) => {
     console.error(`[orchestrator] could not run ${action} for project ${projectId}:`, err)
     return null
@@ -103,7 +104,7 @@ export function updateStatus(projectId, key, { status, acceptanceVerified }) {
     if (item.type !== 'task' && item.type !== 'subtask') {
       throw new HttpError(400, 'Epic and story status follows their tasks automatically')
     }
-    if (item.status === status) return { item, unblocked: [] }
+    if (item.status === status) return { item, unblocked: [], assigned: 0 }
     if (ACTIVE_STATUSES.has(status) && item.blockedBy.length) {
       const blockers = await WorkItem.find({ _id: { $in: item.blockedBy } }).select('key')
       throw new HttpError(409, `${item.key} is blocked by ${blockers.map((b) => b.key).join(', ')}. Finish those first.`)
@@ -160,7 +161,7 @@ export function stateFacts(context) {
     `Actionable now (not blocked, not done): ${tasks.filter((t) => !t.blockedBy.length && t.status !== 'done').map((t) => t.key).join(', ') || 'none'}.`,
     `Pending assignment: ${vacant.map((t) => `${t.key} (${t.requiredRole})`).join(', ') || 'none'}.`,
     `Sprints: ${context.sprints.map((s) => `${s.name} ${s.startDate.toISOString().slice(0, 10)}→${s.endDate.toISOString().slice(0, 10)} ${s.status}`).join('; ') || 'none'}.`,
-    risk ? `Schedule risk: completion ${new Date(risk.estimatedCompletion).toISOString().slice(0, 10)} vs deadline ${new Date(risk.deadline).toISOString().slice(0, 10)} (${risk.differenceDays} days late). ${risk.reasons.join(' ')}` : 'No schedule risk detected.',
+    risk ? `Schedule risk: completion ${new Date(risk.estimatedCompletion).toISOString().slice(0, 10)} vs deadline ${new Date(risk.deadline).toISOString().slice(0, 10)} (${risk.differenceDays} days late). ${(risk.reasons ?? []).join(' ')}` : 'No schedule risk detected.',
     `Next due: ${upcoming.map((t) => `${t.key} "${t.title}" ${t.status} due ${t.dueDate?.toISOString().slice(0, 10)} assignee ${team.get(String(t.assignee)) ?? 'vacant'}`).join('; ')}`,
   ].join('\n')
 }
