@@ -14,6 +14,9 @@ const formRequestSchema = new mongoose.Schema(
     number: { type: Number, required: true }, // shown as #12; its requirement is FRM-12
     type: { type: String, enum: REQUEST_TYPES, required: true },
     title: { type: String, required: true, trim: true, maxlength: 200 },
+    area: { type: String, trim: true, maxlength: 120 }, // selected project feature/module/area
+    categories: { type: [String], default: [] }, // quick-select checkboxes for change/bug
+    environment: { type: String, trim: true, maxlength: 80 }, // bug reports: browser/device/environment
     description: { type: String, trim: true, maxlength: 4000 },
     reason: { type: String, trim: true, maxlength: 2000 }, // change requests: why it is needed
     steps: { type: String, trim: true, maxlength: 4000 }, // bug reports: steps to reproduce

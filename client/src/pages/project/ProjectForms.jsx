@@ -181,9 +181,16 @@ function RequestCard({ request: r, project, working, onChange }) {
         <span>{r.source === 'client_link' ? 'via client link' : 'logged in Orchestra'}</span>
         <span>{ago(r.createdAt)}</span>
         {r.type !== 'question' && <span>{r.priority} priority</span>}
+        {r.environment && <span>{r.environment}</span>}
         {r.neededBy && <span>needed by {medium(r.neededBy)}</span>}
         {r.requirementIds?.[0] && <span className="request-req" title="Requirement in Project Memory">{r.requirementIds[0]}</span>}
       </p>
+      {(r.area || r.categories?.length > 0) && (
+        <div className="request-tags">
+          {r.area && <span className="request-tag request-tag-area">{r.area}</span>}
+          {r.categories?.map((c) => <span key={c} className="request-tag">{c}</span>)}
+        </div>
+      )}
       {r.description && <p className={`request-desc${expanded ? ' expanded' : ''}`}>{r.description}</p>}
       {expanded && r.reason && <p className="request-extra"><b>Why:</b> {r.reason}</p>}
       {expanded && r.steps && <p className="request-extra"><b>Steps to reproduce:</b> {r.steps}</p>}
@@ -317,7 +324,7 @@ export default function ProjectForms({ project }) {
           <h2>Log a request</h2>
           <p className="card-text">Got a request by phone, email or in a meeting? Log it here and the AI handles it exactly like one sent through the link.</p>
           {notice && <div className="forms-notice" role="status"><CheckCircle2 size={15} /> {notice}</div>}
-          <RequestForm onSubmit={logRequest} askRequester submitLabel="Log request" idPrefix="log" />
+          <RequestForm onSubmit={logRequest} areas={data.areas ?? []} askRequester submitLabel="Log request" idPrefix="log" />
         </section>
       </aside>
     </div>

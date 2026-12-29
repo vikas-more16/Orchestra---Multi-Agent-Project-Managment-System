@@ -75,7 +75,15 @@
 .forms-notice { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 12px; background: #f1f8f4; border: 1px solid #cfe5da; font-size: 13px; color: #2f5f4c; }
 
 /* The request form, shared by the Forms tab and the public client page */
-.request-form .field > label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.request-form .field > label, .request-form .field-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.request-checks { display: flex; flex-wrap: wrap; gap: 7px; }
+.request-check { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 12px; font-weight: 500; color: var(--ink-2); cursor: pointer; user-select: none; transition: border-color .15s, background .15s; }
+.request-check:hover { border-color: #c9b98f; }
+.request-check.checked { border-color: var(--gold-dark); background: #fdf8ea; color: var(--navy); font-weight: 600; }
+.request-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--gold-dark); cursor: pointer; }
+.request-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.request-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; background: #f3f1ea; border: 1px solid #e2dfd5; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.request-tag-area { background: #eef3f7; border-color: #d6e2ec; color: #365770; }
 .request-types { display: grid; gap: 8px; margin-bottom: 18px; }
 .request-type { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; color: var(--ink-2); text-align: left; cursor: pointer; }
 .request-type:hover { border-color: #c9b98f; }

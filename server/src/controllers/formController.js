@@ -3,6 +3,8 @@ import { AgentRun } from '../models/AgentRun.js'
 import { FormRequest, REQUEST_PRIORITIES, REQUEST_TYPES } from '../models/FormRequest.js'
 import { PendingAction } from '../models/PendingAction.js'
 import { Project } from '../models/Project.js'
+import { ProjectMemory } from '../models/ProjectMemory.js'
+import { WorkItem } from '../models/WorkItem.js'
 import { estimateImpact, proposalRefs } from '../ai/engine/impact.js'
 import { llmConfigured } from '../ai/llm.js'
 import { loadContext } from '../ai/memory/projectMemory.js'
@@ -12,6 +14,32 @@ import { HttpError } from '../utils/HttpError.js'
 import { assertAllowed, projectAllows } from '../billing/service.js'
 
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+const textList = (v, maxItems = 10, maxLen = 80) =>
+  (Array.isArray(v) ? [...new Set(v.map((x) => text(x, maxLen)).filter(Boolean))].slice(0, maxItems) : [])
+
+/** Safe, non-sensitive list of project features/areas for the request form dropdown. */
+async function projectAreaOptions(projectId) {
+  const [memory, items] = await Promise.all([
+    ProjectMemory.findOne({ project: projectId }).select('brd.requirements.area brd.workflows').lean(),
+    WorkItem.find({ project: projectId, type: { $in: ['epic', 'story'] } })
+      .sort({ type: 1, number: 1 })
+      .limit(40)
+      .select('key title type')
+      .lean(),
+  ])
+  const seen = new Set()
+  const out = []
+  const add = (label) => {
+    const clean = text(label, 120)
+    if (!clean || seen.has(clean.toLowerCase())) return
+    seen.add(clean.toLowerCase())
+    out.push(clean)
+  }
+  for (const item of items) add(`${item.key}: ${item.title}`)
+  for (const req of memory?.brd?.requirements ?? []) add(req.area)
+  for (const wf of memory?.brd?.workflows ?? []) add(wf)
+  return out.slice(0, 50)
+}
 
 /** Validates a submitted form. Throws a 422 with per-field messages the form can show. */
 function readRequest(body = {}, { requireName }) {
@@ -20,8 +48,15 @@ function readRequest(body = {}, { requireName }) {
   if (!type) fields.type = 'Choose what kind of request this is'
   const title = text(body.title, 200)
   if (title.length < 3) fields.title = 'Give the request a short title'
+  const area = type ? text(body.area, 120) : ''
+  const categories = type ? textList(body.categories) : []
+  const environment = type === 'bug' ? text(body.environment, 80) : ''
   const description = text(body.description, 4000)
-  if (type && type !== 'question' && !description) fields.description = type === 'bug' ? 'Describe what happened' : 'Describe what should change'
+  if (type && type !== 'question' && !description && !categories.length) {
+    fields.description = type === 'bug'
+      ? 'Describe what happened or select an option above'
+      : 'Describe what should change or select an option above'
+  }
   let neededBy
   if (type === 'change' && body.neededBy) {
     neededBy = new Date(body.neededBy)
@@ -33,7 +68,7 @@ function readRequest(body = {}, { requireName }) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = 'Enter a valid email address'
   if (Object.keys(fields).length) throw new HttpError(422, Object.values(fields)[0], fields)
   return {
-    type, title, description,
+    type, title, area, categories, environment, description,
     reason: type === 'change' ? text(body.reason, 2000) : '',
     steps: type === 'bug' ? text(body.steps, 4000) : '',
     priority: REQUEST_PRIORITIES.includes(body.priority) ? body.priority : 'Medium',
@@ -49,11 +84,12 @@ const publicRequest = (r) => ({ number: r.number, type: r.type, title: r.title }
 /** The inbox, with each request's live status worked out from the plan, approvals and agent runs. */
 export async function listRequests(req, res) {
   const project = req.project
-  const [requests, context, proposals, activeRuns] = await Promise.all([
+  const [requests, context, proposals, activeRuns, areas] = await Promise.all([
     FormRequest.find({ project: project._id }).sort({ number: -1 }).limit(200).lean(),
     loadContext(project._id),
     PendingAction.find({ project: project._id, action: 'apply_plan' }).sort({ createdAt: -1 }).limit(50).lean(),
     AgentRun.find({ project: project._id, status: { $in: ['queued', 'running'] } }).select('action').lean(),
+    projectAreaOptions(project._id),
   ])
   const { memory, items, eligibleTeam } = context
   const planningActive = activeRuns.some((r) => r.action === 'plan_project') || memory.planning.status === 'running'
@@ -135,9 +171,11 @@ export async function listRequests(req, res) {
   res.json({
     aiConfigured: llmConfigured,
     busy: activeRuns.length > 0,
+    areas,
     link: { enabled: Boolean(project.intake?.enabled && project.intake?.token), token: project.intake?.enabled ? project.intake.token : null },
     requests: requests.map((r) => ({
-      id: r._id, number: r.number, type: r.type, title: r.title, description: r.description, reason: r.reason, steps: r.steps,
+      id: r._id, number: r.number, type: r.type, title: r.title, area: r.area, categories: r.categories ?? [], environment: r.environment,
+      description: r.description, reason: r.reason, steps: r.steps,
       priority: r.priority, neededBy: r.neededBy, requester: r.requester ?? {}, source: r.source, createdAt: r.createdAt,
       requirementIds: r.requirementIds, answer: r.answer, decidedAt: r.decidedAt,
       ...live(r),
@@ -181,7 +219,8 @@ async function findByToken(token) {
 
 export async function getIntake(req, res) {
   const project = await findByToken(req.params.token)
-  res.json({ project: { name: project.name, key: project.key } })
+  const areas = await projectAreaOptions(project._id)
+  res.json({ project: { name: project.name, key: project.key }, areas })
 }
 
 export async function postIntake(req, res) {

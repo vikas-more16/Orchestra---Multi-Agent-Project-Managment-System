@@ -17,9 +17,24 @@ const TYPE_LABEL = { change: 'Change request', bug: 'Bug report', question: 'Que
 
 function requirementText(r) {
   const parts = r.type === 'bug'
-    ? [`Fix a reported bug: ${r.title}.`, r.description, r.steps && `Steps to reproduce: ${r.steps}`, `Severity: ${r.priority}.`]
-    : [`Client change request: ${r.title}.`, r.description, r.reason && `Why it is needed: ${r.reason}`,
-      `Requested priority: ${r.priority}.`, r.neededBy && `Needed by ${r.neededBy.toISOString().slice(0, 10)}.`]
+    ? [
+        `Fix a reported bug: ${r.title}.`,
+        r.area && `Affected area/feature: ${r.area}.`,
+        r.categories?.length && `Symptoms: ${r.categories.join(', ')}.`,
+        r.environment && `Environment: ${r.environment}.`,
+        r.description,
+        r.steps && `Steps to reproduce: ${r.steps}`,
+        `Severity: ${r.priority}.`,
+      ]
+    : [
+        `Client change request: ${r.title}.`,
+        r.area && `Affected area/feature: ${r.area}.`,
+        r.categories?.length && `Change type: ${r.categories.join(', ')}.`,
+        r.description,
+        r.reason && `Why it is needed: ${r.reason}`,
+        `Requested priority: ${r.priority}.`,
+        r.neededBy && `Needed by ${r.neededBy.toISOString().slice(0, 10)}.`,
+      ]
   return parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim().slice(0, 1500)
 }
 
@@ -58,7 +73,12 @@ function processRequest(projectId, requestId) {
         }
         await runCtx.step(`Drafting a reply to request #${request.number}`)
         const context = await loadContext(projectId)
-        const asked = `${request.title}${request.description ? ` ${request.description}` : ''}`
+        const asked = [
+          request.title,
+          request.area && `Area/feature: ${request.area}.`,
+          request.categories?.length && `Topic: ${request.categories.join(', ')}.`,
+          request.description,
+        ].filter(Boolean).join(' ')
         const text = `A client${request.requester?.name ? ` (${request.requester.name})` : ''} asked through the project's request form: "${asked}". `
           + 'Write a short, friendly reply the manager can send to the client. Use only the project facts, do not name internal team members, and say so if the facts do not answer the question.'
         request.answer = await getAgent('orchestrator').skills.answerQuestion(runCtx, { text, context, facts: stateFacts(context) })
@@ -73,7 +93,7 @@ function processRequest(projectId, requestId) {
       const memory = await getMemory(projectId)
       if (!memory.brd.requirements.some((r) => r.id === id)) {
         memory.brd.requirements.push({
-          id, type: 'functional', text: requirementText(request), area: request.type === 'bug' ? 'Bug fixes' : 'Client change requests',
+          id, type: 'functional', text: requirementText(request), area: request.area || (request.type === 'bug' ? 'Bug fixes' : 'Client change requests'),
           acceptanceCriteria: request.type === 'bug' ? ['The reported problem no longer happens when following the steps to reproduce.'] : [],
           source: 'form',
         })

@@ -70,6 +70,20 @@
 .doc-chip { padding: 3px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); font-size: 12px; color: var(--ink-2); }
 .doc-footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: #8b9491; }
 
+/* Approval, stamp & signature block */
+.doc-signoff { margin-top: 38px; padding-top: 22px; border-top: 1px solid var(--line); break-inside: avoid; }
+.doc-signoff h2 { margin: 0 0 14px; font-family: var(--serif); font-weight: 400; font-size: 21px; color: var(--navy); break-after: avoid; }
+.doc-signoff h2::before { counter-increment: section; content: counter(section) '.'; display: inline-block; min-width: 30px; color: var(--gold-dark); }
+.doc-signoff-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 170px; gap: 20px; align-items: stretch; }
+.doc-signoff-party { display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); background: var(--paper-2); }
+.doc-signoff-role { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--navy); }
+.doc-sign-line { padding-top: 36px; border-bottom: 1px solid #8b9491; }
+.doc-sign-line span { display: block; margin-bottom: -18px; font-size: 10px; letter-spacing: .6px; text-transform: uppercase; color: #8b9491; }
+.doc-sign-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 12px; padding-bottom: 12px; }
+.doc-sign-row .doc-sign-line { padding-top: 26px; }
+.doc-stamp-box { display: flex; align-items: flex-end; justify-content: center; min-height: 148px; padding: 10px; border: 1px dashed #b8b7ae; background: #fff; text-align: center; }
+.doc-stamp-box span { font-size: 10px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: #8b9491; }
+
 /* Meeting notes in the library */
 .docs-side-row { display: flex; align-items: center; justify-content: space-between; margin: 14px 4px 6px; }
 .docs-side-row .docs-side-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
@@ -114,7 +128,7 @@
   .docs { grid-template-columns: 1fr; }
   .docs-side { position: static; }
   .doc-paper { padding: 28px 22px; }
-  .doc-cols { grid-template-columns: 1fr; }
+  .doc-cols, .doc-signoff-grid { grid-template-columns: 1fr; }
 }
 
 /* Download PDF prints only the document page. */
@@ -129,5 +143,5 @@
   .doc-paper { max-width: none; padding: 0; border: 0; box-shadow: none; }
   .doc-table-wrap { overflow: visible; }
   .doc-table thead { display: table-header-group; }
-  .doc-table tr, .doc-facts, .doc-callout { break-inside: avoid; }
+  .doc-table tr, .doc-facts, .doc-callout, .doc-signoff { break-inside: avoid; }
 }
