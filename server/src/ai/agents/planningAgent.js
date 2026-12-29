@@ -47,30 +47,39 @@ const analysisSchema = obj({
   deadline: str('Project deadline as YYYY-MM-DD if stated, otherwise empty'),
 })
 
-async function analyzeChunk(ctx, chunk, index, total) {
+async function analyzeChunk(ctx, chunk, index, total, docType = 'brd') {
+  const isSynopsis = docType === 'synopsis'
+  const system = isSynopsis
+    ? `You are an academic and technical project analyst extracting a structured requirements baseline from a college/academic Project Synopsis.
+A synopsis typically describes the problem statement, objectives, proposed system, modules, methodology, hardware/software requirements, and expected outcomes rather than formal numbered requirements.
+Turn every distinct module, feature, capability, objective, and system constraint in this excerpt into concrete requirements with clear IDs (use the prefix "R${index + 1}-" plus a number, or preserve IDs if written).
+Also extract user roles, key workflows, objectives, scope, out-of-scope items, constraints, and tech stack mentioned in the text. Do not invent features that are not in the synopsis.`
+    : `You are a business analyst extracting a structured requirements baseline from a Business Requirements Document (BRD).
+Extract every distinct requirement in this excerpt, preserving the document's own requirement IDs. Put acceptance criteria stated in the document on the matching requirement.
+Do not invent requirements that are not in the text. If an ID is missing, use the prefix "R${index + 1}-" plus a number.`
+
   const { data, usage } = await chatJSON({
     ...MODELS.analyzeBrd,
     schemaName: 'brd_analysis',
     schema: analysisSchema,
-    system: `You are a business analyst extracting a structured requirements baseline from a Business Requirements Document (BRD).
-Extract every distinct requirement in this excerpt, preserving the document's own requirement IDs. Put acceptance criteria stated in the document on the matching requirement.
-Do not invent requirements that are not in the text. If an ID is missing, use the prefix "R${index + 1}-" plus a number.`,
-    user: `BRD excerpt ${index + 1} of ${total}:\n"""\n${chunk}\n"""`,
+    system,
+    user: `${isSynopsis ? 'Project Synopsis' : 'BRD'} excerpt ${index + 1} of ${total}:\n"""\n${chunk}\n"""`,
   })
   ctx.usage(usage)
   return data
 }
 
-export async function analyzeBrd(ctx, text) {
+export async function analyzeBrd(ctx, text, docType = 'brd') {
   const chunks = chunkText(text)
   const merged = {
     requirements: [], userRoles: new Set(), workflows: new Set(), summary: '', objectives: new Set(),
     scope: new Set(), outOfScope: new Set(), constraints: new Set(), techStack: new Set(), deadline: '',
   }
   const seen = new Map()
+  const label = docType === 'synopsis' ? 'synopsis' : 'BRD'
   for (const [i, chunk] of chunks.entries()) {
-    await ctx.step(`Reading BRD section ${i + 1} of ${chunks.length}`)
-    const part = await analyzeChunk(ctx, chunk, i, chunks.length)
+    await ctx.step(`Reading ${label} section ${i + 1} of ${chunks.length}`)
+    const part = await analyzeChunk(ctx, chunk, i, chunks.length, docType)
     for (const r of part.requirements) {
       if (!r.text?.trim()) continue
       let id = r.id.trim().toUpperCase().replace(/\s+/g, '-') || `R-${merged.requirements.length + 1}`

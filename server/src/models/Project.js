@@ -22,6 +22,7 @@ const projectSchema = new mongoose.Schema(
     tabs: { type: [{ type: String, enum: PROJECT_TABS }], default: undefined },
     brd: {
       fileId: mongoose.Schema.Types.ObjectId, // GridFS file in the "brd" bucket
+      docType: { type: String, enum: ['brd', 'synopsis'], default: 'brd' },
       originalName: String,
       mimeType: String,
       size: Number,
@@ -75,7 +76,13 @@ projectSchema.methods.toPublic = function toPublic() {
     model: this.model,
     tabs: tabs.length ? tabs : PROJECT_TABS,
     brd: this.brd?.fileId
-      ? { name: this.brd.originalName, size: this.brd.size, mimeType: this.brd.mimeType, uploadedAt: this.brd.uploadedAt }
+      ? {
+          name: this.brd.originalName,
+          size: this.brd.size,
+          mimeType: this.brd.mimeType,
+          uploadedAt: this.brd.uploadedAt,
+          docType: this.brd.docType || 'brd',
+        }
       : null,
     createdAt: this.createdAt,
   }

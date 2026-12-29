@@ -557,7 +557,7 @@ export default function ProjectDocs({ project, members = [] }) {
         {project.brd ? (
           <a className="doc-link" href={`/api/projects/${project.id}/brd`} title={`Download ${project.brd.name}`}>
             <span className="doc-link-icon doc-link-file">{fileKind(project.brd.name)}</span>
-            <span><strong>{project.brd.name}</strong><small>Original BRD · {formatBytes(project.brd.size)}</small></span>
+            <span><strong>{project.brd.name}</strong><small>Original {project.brd.docType === 'synopsis' ? 'Synopsis' : 'BRD'} · {formatBytes(project.brd.size)}</small></span>
           </a>
         ) : <p className="docs-side-empty">No BRD uploaded yet.</p>}
         <p className="docs-side-note"><Sparkles size={13} /> Generated documents are rebuilt automatically whenever the agents or the team change the plan.</p>
