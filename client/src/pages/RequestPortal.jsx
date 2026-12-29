@@ -12,13 +12,14 @@ import '../styles/forms.css'
 export default function RequestPortal() {
   const { token } = useParams()
   const [project, setProject] = useState(null)
+  const [areas, setAreas] = useState([])
   const [error, setError] = useState('')
   const [sent, setSent] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     api(`/intake/${token}`)
-      .then((d) => { if (!cancelled) setProject(d.project) })
+      .then((d) => { if (!cancelled) { setProject(d.project); setAreas(d.areas ?? []) } })
       .catch((err) => { if (!cancelled) setError(err.message) })
     return () => { cancelled = true }
   }, [token])
@@ -58,7 +59,7 @@ export default function RequestPortal() {
         <p className="eyebrow eyebrow-dark">CLIENT REQUESTS · {project.key}</p>
         <h1>Send a request to the {project.name} team</h1>
         <p className="invite-text">Ask for a change, report a bug or ask a question. No account needed.</p>
-        <RequestForm onSubmit={submit} askRequester requireRequester idPrefix="client" />
+        <RequestForm onSubmit={submit} areas={areas} askRequester requireRequester idPrefix="client" />
       </>
     )
   }
