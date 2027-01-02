@@ -54,6 +54,7 @@ export async function createProject(req, res) {
   const key = String(req.body.key ?? '').trim().toUpperCase()
   const description = String(req.body.description ?? '').trim()
   const model = String(req.body.model ?? '')
+  const docType = req.body.docType === 'synopsis' ? 'synopsis' : 'brd'
 
   const fields = {}
   if (name.length < 2 || name.length > 80) fields.name = 'Project name must be 2–80 characters'
@@ -68,7 +69,7 @@ export async function createProject(req, res) {
     throw new HttpError(409, 'You already have a project with this key', { key: 'This key is already in use' })
   }
 
-  const brd = await saveBrd(req.file, { ownerId: req.user._id, projectKey: key })
+  const brd = { ...(await saveBrd(req.file, { ownerId: req.user._id, projectKey: key })), docType }
   try {
     const project = await Project.create({ owner: req.user._id, name, key, description, model, brd })
     res.status(201).json({ project: { ...project.toPublic(), memberCount: 0 } })
@@ -107,7 +108,8 @@ export async function replaceBrd(req, res) {
   if (brdError) throw new HttpError(422, brdError, { brd: brdError })
 
   const previous = project.brd?.fileId
-  project.brd = await saveBrd(req.file, { ownerId: req.user._id, projectKey: project.key })
+  const docType = ['brd', 'synopsis'].includes(req.body?.docType) ? req.body.docType : (project.brd?.docType || 'brd')
+  project.brd = { ...(await saveBrd(req.file, { ownerId: req.user._id, projectKey: project.key })), docType }
   await project.save()
   await deleteBrd(previous)
   onBrdUploaded(project._id)

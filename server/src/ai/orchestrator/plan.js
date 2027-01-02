@@ -31,11 +31,13 @@ export function uncoveredRequirements(memory, items) {
 
 async function analyzeBrdIntoMemory(runCtx, context) {
   const { project, memory } = context
-  await runCtx.step('Extracting text from the BRD')
+  const docType = project.brd?.docType === 'synopsis' ? 'synopsis' : 'brd'
+  const docLabel = docType === 'synopsis' ? 'project synopsis' : 'BRD'
+  await runCtx.step(`Extracting text from the ${docLabel}`)
   const text = await loadBrdText(project.brd)
-  if (text.length < 40) throw new Error('The BRD appears to be empty or unreadable (for example a scanned PDF without text).')
+  if (text.length < 40) throw new Error(`The ${docLabel} appears to be empty or unreadable (for example a scanned PDF without text).`)
 
-  const analysis = await getAgent('planning').skills.analyzeBrd(runCtx, text)
+  const analysis = await getAgent('planning').skills.analyzeBrd(runCtx, text, docType)
   // Requirements added in chat or through client requests survive a new BRD.
   const userReqs = memory.brd.requirements.filter((r) => r.source !== 'brd')
   const previous = memory.brd.requirements.length
@@ -62,7 +64,7 @@ async function analyzeBrdIntoMemory(runCtx, context) {
     agent: 'planning', action: 'analyze_brd', run: runCtx.run._id,
     inputContext: `${project.brd.originalName} (${text.length} characters, ${analysis.chunks} section(s))`,
     decision: `Extracted ${analysis.requirements.length} requirements: ${Object.entries(counts).map(([k, v]) => `${v} ${k.replace('_', '-')}`).join(', ')}`,
-    reason: 'A BRD was uploaded or changed, so the requirements baseline in Project Memory was rebuilt.',
+    reason: `A ${docLabel} was uploaded or changed, so the requirements baseline in Project Memory was rebuilt.`,
     entityType: 'ProjectMemory', entityId: memory._id,
     previousState: { requirements: previous }, newState: { requirements: memory.brd.requirements.length },
   })

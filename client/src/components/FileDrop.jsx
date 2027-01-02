@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { BRD_ACCEPT, fileKind, formatBytes } from '../lib/files'
 
-export function FileDrop({ id, file, onChange, error }) {
+export function FileDrop({ id, file, onChange, error, docType = 'brd' }) {
   const inputRef = useRef(null)
   const [dragging, setDragging] = useState(false)
 
@@ -27,7 +27,7 @@ export function FileDrop({ id, file, onChange, error }) {
     >
       <input ref={inputRef} id={id} type="file" accept={BRD_ACCEPT} onChange={(e) => pick(e.target.files)} />
       <span className="file-drop-icon" aria-hidden="true">⇪</span>
-      <span><b>Drop your BRD here</b> or <u>browse</u></span>
+      <span><b>Drop your {docType === 'synopsis' ? 'Synopsis' : 'BRD'} here</b> or <u>browse</u></span>
       <small>PDF, DOCX, TXT or MD · up to 10 MB</small>
     </label>
   )

@@ -9,9 +9,11 @@ export function BrdRow({ project, onReplaced, onError }) {
 
   async function upload(file) {
     if (!file) return
-    const problem = brdProblem(file)
+    const docType = project.brd?.docType || 'brd'
+    const problem = brdProblem(file, docType)
     if (problem) return onError(problem)
     const body = new FormData()
+    body.append('docType', docType)
     body.append('brd', file)
     setBusy(true)
     try {

@@ -16,6 +16,7 @@ function suggestKey(name) {
 
 function ProjectForm({ models, onSaved, onClose }) {
   const [form, setForm] = useState({ name: '', key: '', model: '', description: '' })
+  const [docType, setDocType] = useState('brd')
   const [brd, setBrd] = useState(null)
   const [keyTouched, setKeyTouched] = useState(false)
   const [errors, setErrors] = useState({})
@@ -32,7 +33,7 @@ function ProjectForm({ models, onSaved, onClose }) {
   }
   const chooseBrd = (file) => {
     setBrd(file)
-    setErrors({ ...errors, brd: file ? brdProblem(file) ?? undefined : undefined })
+    setErrors({ ...errors, brd: file ? brdProblem(file, docType) ?? undefined : undefined })
   }
   const selectedModel = models.find((m) => m.id === form.model)
 
@@ -43,13 +44,14 @@ function ProjectForm({ models, onSaved, onClose }) {
     if (form.name.trim().length < 2) found.name = 'Project name must be 2–80 characters'
     if (!/^[A-Z][A-Z0-9]{1,9}$/.test(form.key)) found.key = 'Key must be 2–10 letters or digits, starting with a letter'
     if (!form.model) found.model = 'Choose a development model'
-    const brdError = brdProblem(brd)
+    const brdError = brdProblem(brd, docType)
     if (brdError) found.brd = brdError
     setErrors(found)
     if (Object.keys(found).length) return
 
     const body = new FormData()
     Object.entries(form).forEach(([k, v]) => body.append(k, v))
+    body.append('docType', docType)
     body.append('brd', brd)
 
     setBusy(true)
@@ -97,11 +99,31 @@ function ProjectForm({ models, onSaved, onClose }) {
         </div>
 
         <div className="field">
-          <label htmlFor="p-brd">BRD document</label>
-          <FileDrop id="p-brd" file={brd} onChange={chooseBrd} error={errors.brd} />
+          <label>Planning document type</label>
+          <div className="segmented" role="radiogroup" aria-label="Planning document type">
+            <button type="button" role="radio" aria-checked={docType === 'brd'} className={docType === 'brd' ? 'active' : ''}
+              onClick={() => { setDocType('brd'); if (errors.brd) setErrors({ ...errors, brd: undefined }) }}>
+              BRD
+            </button>
+            <button type="button" role="radio" aria-checked={docType === 'synopsis'} className={docType === 'synopsis' ? 'active' : ''}
+              onClick={() => { setDocType('synopsis'); if (errors.brd) setErrors({ ...errors, brd: undefined }) }}>
+              Project Synopsis
+            </button>
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="p-brd">{docType === 'synopsis' ? 'Project Synopsis' : 'BRD document'}</label>
+          <FileDrop id="p-brd" file={brd} onChange={chooseBrd} error={errors.brd} docType={docType} />
           {errors.brd
             ? <p className="field-error">{errors.brd}</p>
-            : <p className="field-note">The Business Requirements Document your agents will plan the project from.</p>}
+            : (
+              <p className="field-note">
+                {docType === 'synopsis'
+                  ? 'Upload your Project Synopsis; the agents will extract modules, objectives, and plan tasks from it.'
+                  : 'The Business Requirements Document your agents will plan the project from.'}
+              </p>
+            )}
         </div>
 
         <div className="field">
@@ -161,7 +183,7 @@ export default function Projects() {
       ) : projects.length === 0 ? (
         <div className="app-empty">
           <h2>No projects yet</h2>
-          <p>Create your first project with its development model and BRD. Soon the planning agents will turn the BRD into a backlog and sprints.</p>
+          <p>Create your first project with its development model and BRD or Project Synopsis. Soon the planning agents will turn it into a backlog and sprints.</p>
           <button type="button" className="btn-primary" onClick={openCreate}>+ Create a project</button>
         </div>
       ) : (
@@ -192,7 +214,7 @@ export default function Projects() {
       {deleting && (
         <ConfirmModal
           title={`Delete ${deleting.name}?`}
-          message="The project and its BRD will be removed and unassigned from every team member. This cannot be undone."
+          message={`The project and its ${deleting.brd?.docType === 'synopsis' ? 'Synopsis' : 'BRD'} will be removed and unassigned from every team member. This cannot be undone.`}
           confirmLabel="Delete project"
           danger
           busy={busy}

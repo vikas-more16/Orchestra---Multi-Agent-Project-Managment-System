@@ -32,16 +32,20 @@ const clip = (s, n) => {
 
 /** The plan as compact text: enough for a reviewer, small enough for the token budget. */
 export function planDigest(proposal) {
+  const compact = proposal.epics.length > 3
   const lines = []
   for (const e of proposal.epics) {
     lines.push(`Epic ${e.ref} "${clip(e.name, 80)}" [${e.priority}] requirements: ${e.brdRefs.join(', ') || '-'}; depends on: ${e.dependsOn?.join(', ') || '-'}`)
-    if (e.objective) lines.push(`  Objective: ${clip(e.objective, 160)}`)
+    if (e.objective && !compact) lines.push(`  Objective: ${clip(e.objective, 160)}`)
     for (const s of e.stories) {
       lines.push(`  Story ${s.ref} "${clip(s.title, 110)}" requirements: ${s.brdRefs.join(', ') || '-'}`)
       for (const t of s.tasks) {
         const after = t.dependsOn?.length ? `; after ${t.dependsOn.join(', ')}` : ''
-        const criteria = t.acceptanceCriteria.length ? ` Criteria: ${t.acceptanceCriteria.map((c) => clip(c, 90)).join(' | ')}` : ' No acceptance criteria.'
-        lines.push(`    ${t.ref} [${t.requiredRole}, ${t.estimateHours} h${t.subtasks.length ? `, ${t.subtasks.length} subtasks` : ''}${after}] ${clip(t.title, 100)}. ${clip(t.description, 140)}${criteria}`)
+        const criteria = t.acceptanceCriteria.length
+          ? ` Criteria: ${t.acceptanceCriteria.slice(0, compact ? 2 : 5).map((c) => clip(c, compact ? 60 : 90)).join(' | ')}`
+          : ' No acceptance criteria.'
+        const desc = compact ? '' : ` ${clip(t.description, 140)}`
+        lines.push(`    ${t.ref} [${t.requiredRole}, ${t.estimateHours} h${t.subtasks.length ? `, ${t.subtasks.length} subtasks` : ''}${after}] ${clip(t.title, 100)}.${desc}${criteria}`)
       }
     }
   }
